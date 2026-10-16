@@ -1,0 +1,85 @@
+export interface DayAttendanceItem {
+  attendanceCode: string;
+  attendedAt: string;
+  status: 'PRESENT' | 'OBSERVED' | 'CANCELLED';
+  participantDocumentNumber: string;
+  participantFullName: string;
+  participantEmail: string | null;
+  participantType: string;
+  professionalSchool: string;
+  presentationTitle: string;
+  locationName: string;
+  conferenceDayDate: string;
+  timeBlockFormatted: string;
+}
+
+export interface DaySummary {
+  dayCode: string;
+  date: string;
+  totalAttendances: number;
+  uniqueParticipants: number;
+}
+
+export interface ConferenceDayReportResponse {
+  congressCode: string;
+  congressName: string;
+  daysSummary: DaySummary[];
+  totalAttendances: number;
+  totalUniqueParticipants: number;
+  attendances: DayAttendanceItem[];
+}
+
+export interface SessionSummary {
+  sessionCode: string;
+  presentationTitle: string;
+  locationName: string;
+  locationCapacity: number | null;
+  conferenceDayDate: string;
+  timeBlockFormatted: string;
+  registeredCount: number;
+  attendedCount: number;
+  attendanceRatePercent: number;
+}
+
+export interface SessionAttendanceItem {
+  attendanceCode: string;
+  attendedAt: string;
+  status: string;
+  participantDocumentNumber: string;
+  participantFullName: string;
+  participantEmail: string | null;
+  participantType: string;
+  professionalSchool: string;
+  sessionCode: string;
+  presentationTitle: string;
+}
+
+export interface PresentationSessionReportResponse {
+  congressCode: string;
+  congressName: string;
+  sessionsSummary: SessionSummary[];
+  totalSessions: number;
+  totalRegistered: number;
+  totalAttended: number;
+  attendances: SessionAttendanceItem[];
+}
+
+export interface RefreshmentItem {
+  refreshmentCode: string;
+  deliveredAt: string;
+  status: 'DELIVERED' | 'CANCELLED';
+  participantDocumentNumber: string;
+  participantFullName: string;
+  participantEmail: string | null;
+  participantType: string;
+  professionalSchool: string;
+}
+
+export interface RefreshmentReportResponse {
+  congressCode: string;
+  congressName: string;
+  totalDelivered: number;
+  totalCancelled: number;
+  uniqueBeneficiaries: number;
+  refreshments: RefreshmentItem[];
+}

@@ -1,0 +1,239 @@
+package com.ucsm.conecta.ucsmconecta.attendance.infraestructure.persistence
+
+import com.ucsm.conecta.ucsmconecta.attendance.domain.AttendanceStatus
+import jakarta.persistence.LockModeType
+import jakarta.persistence.QueryHint
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.jpa.repository.QueryHints
+import org.springframework.data.repository.query.Param
+import java.util.UUID
+
+interface AttendanceJpaRepository :
+    JpaRepository<AttendanceJpaEntity, Long> {
+
+    fun existsByPresentationRegistrationId(
+        presentationRegistrationId: Long
+    ): Boolean
+
+    fun findByPresentationRegistrationId(
+        presentationRegistrationId: Long
+    ): AttendanceJpaEntity?
+
+    @Query(
+        """
+        SELECT a
+        FROM AttendanceJpaEntity a
+
+        JOIN FETCH a.presentationRegistration pr
+
+        JOIN FETCH pr.participantCongress pc
+        JOIN FETCH pc.participant participant
+        JOIN FETCH participant.person person
+
+        JOIN FETCH pc.congress congress
+
+        JOIN FETCH pr.presentationSession ps
+        JOIN FETCH ps.presentation presentation
+        JOIN FETCH ps.location location
+
+        JOIN FETCH pr.timeBlock tb
+        JOIN FETCH tb.conferenceDay cd
+
+        WHERE a.code = :attendanceCode
+          AND congress.code = :congressCode
+        """
+    )
+    fun findByCodeAndCongressCodeWithDetails(
+        @Param("attendanceCode")
+        attendanceCode: UUID,
+
+        @Param("congressCode")
+        congressCode: UUID
+    ): AttendanceJpaEntity?
+
+    @Query(
+        """
+        SELECT a
+        FROM AttendanceJpaEntity a
+
+        JOIN a.presentationRegistration pr
+        JOIN pr.participantCongress pc
+        JOIN pc.congress congress
+
+        WHERE congress.code = :congressCode
+
+          AND (
+                :status IS NULL
+                OR a.status = :status
+          )
+        """
+    )
+    fun findByCongress(
+        @Param("congressCode")
+        congressCode: UUID,
+
+        @Param("status")
+        status: AttendanceStatus?,
+
+        pageable: Pageable
+    ): Page<AttendanceJpaEntity>
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
+    @Query(
+        """
+    SELECT a
+    FROM AttendanceJpaEntity a
+    JOIN a.presentationRegistration pr
+    JOIN pr.participantCongress pc
+    JOIN pc.congress congress
+    WHERE a.code = :attendanceCode
+      AND congress.code = :congressCode
+    """
+    )
+    fun findByCodeAndCongressCodeForUpdate(
+        @Param("attendanceCode")
+        attendanceCode: UUID,
+
+        @Param("congressCode")
+        congressCode: UUID
+    ): AttendanceJpaEntity?
+
+    @Query(
+        """
+    SELECT a
+    FROM AttendanceJpaEntity a
+
+    JOIN FETCH a.presentationRegistration pr
+
+    JOIN FETCH pr.participantCongress pc
+    JOIN FETCH pc.congress congress
+
+    JOIN FETCH pr.presentationSession ps
+    JOIN FETCH ps.presentation presentation
+    JOIN FETCH ps.location location
+
+    JOIN FETCH pr.timeBlock tb
+    JOIN FETCH tb.conferenceDay cd
+
+    WHERE pc.id = :participantCongressId
+
+    ORDER BY a.attendedAt DESC
+    """
+    )
+    fun findAllByParticipantCongressIdWithDetails(
+        @Param("participantCongressId")
+        participantCongressId: Long
+    ): List<AttendanceJpaEntity>
+
+    @Query(
+        """
+    SELECT a
+    FROM AttendanceJpaEntity a
+
+    JOIN FETCH a.presentationRegistration pr
+
+    JOIN FETCH pr.participantCongress pc
+    JOIN FETCH pc.congress congress
+
+    JOIN FETCH pr.presentationSession ps
+    JOIN FETCH ps.presentation presentation
+    JOIN FETCH ps.location location
+
+    JOIN FETCH pr.timeBlock tb
+    JOIN FETCH tb.conferenceDay cd
+
+    WHERE a.code = :attendanceCode
+      AND pc.id = :participantCongressId
+      AND congress.code = :congressCode
+    """
+    )
+    fun findMyAttendanceWithDetails(
+        @Param("attendanceCode")
+        attendanceCode: UUID,
+
+        @Param("participantCongressId")
+        participantCongressId: Long,
+
+        @Param("congressCode")
+        congressCode: UUID
+    ): AttendanceJpaEntity?
+
+    @Query(
+        """
+    SELECT a
+    FROM AttendanceJpaEntity a
+    JOIN FETCH a.presentationRegistration pr
+    JOIN FETCH pr.participantCongress pc
+    JOIN FETCH pc.participant pt
+    JOIN FETCH pt.person p
+    WHERE pr.timeBlock.id = :timeBlockId
+      AND a.status = com.ucsm.conecta.ucsmconecta.attendance.domain.AttendanceStatus.PRESENT
+    ORDER BY a.attendedAt DESC
+    """
+    )
+    fun findByTimeBlockId(
+        @Param("timeBlockId")
+        timeBlockId: Long
+    ): List<AttendanceJpaEntity>
+
+    @Query(
+        """
+        SELECT a
+        FROM AttendanceJpaEntity a
+        JOIN FETCH a.presentationRegistration pr
+        JOIN FETCH pr.participantCongress pc
+        JOIN FETCH pc.congress congress
+        JOIN FETCH pc.participant pt
+        JOIN FETCH pt.person person
+        JOIN FETCH pt.participantType ptype
+        JOIN FETCH pt.professionalSchool pschool
+        JOIN FETCH pr.presentationSession ps
+        JOIN FETCH ps.presentation presentation
+        JOIN FETCH ps.location location
+        JOIN FETCH pr.timeBlock tb
+        JOIN FETCH tb.conferenceDay cd
+        WHERE congress.code = :congressCode
+          AND (:dayCode IS NULL OR cd.code = :dayCode)
+        ORDER BY cd.date ASC, tb.startTime ASC, a.attendedAt ASC
+        """
+    )
+    fun findAttendanceByCongressAndDayWithDetails(
+        @Param("congressCode")
+        congressCode: UUID,
+        @Param("dayCode")
+        dayCode: UUID?
+    ): List<AttendanceJpaEntity>
+
+    @Query(
+        """
+        SELECT a
+        FROM AttendanceJpaEntity a
+        JOIN FETCH a.presentationRegistration pr
+        JOIN FETCH pr.participantCongress pc
+        JOIN FETCH pc.congress congress
+        JOIN FETCH pc.participant pt
+        JOIN FETCH pt.person person
+        JOIN FETCH pt.participantType ptype
+        JOIN FETCH pt.professionalSchool pschool
+        JOIN FETCH pr.presentationSession ps
+        JOIN FETCH ps.presentation presentation
+        JOIN FETCH ps.location location
+        JOIN FETCH pr.timeBlock tb
+        JOIN FETCH tb.conferenceDay cd
+        WHERE congress.code = :congressCode
+          AND (:sessionCode IS NULL OR ps.code = :sessionCode)
+        ORDER BY cd.date ASC, presentation.title ASC, a.attendedAt ASC
+        """
+    )
+    fun findAttendanceByCongressAndSessionWithDetails(
+        @Param("congressCode")
+        congressCode: UUID,
+        @Param("sessionCode")
+        sessionCode: UUID?
+    ): List<AttendanceJpaEntity>
+}

@@ -1,0 +1,119 @@
+# ==============================================================================
+# UCSMConecta - Docker Compose Example
+# ==============================================================================
+# Instrucciones de uso:
+# 1. Copia este archivo a docker-compose.yml:
+#    cp docker-compose.example.yml docker-compose.yml
+# 2. (Opcional) Ajusta las credenciales y puertos según tu entorno.
+# 3. Inicia la plataforma completa:
+#    docker compose up -d --build
+# ==============================================================================
+
+services:
+  # Nginx Load Balancer & Reverse Proxy
+  ucsmconecta_lb:
+    image: nginx:1.25-alpine
+    container_name: ucsmconecta_lb
+    ports:
+      - "${HTTP_PORT:-8080}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./backend/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - ucsmconecta_app
+      - ucsmconecta_frontend
+    restart: always
+    networks:
+      - ucsmconecta_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Frontend Web (React 19 + Bun)
+  ucsmconecta_frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: ucsmconecta_frontend:latest
+    container_name: ucsmconecta_frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      BACKEND_URL: http://ucsmconecta_app:${SERVER_PORT:-7550}
+      NODE_ENV: production
+    restart: always
+    networks:
+      - ucsmconecta_net
+    depends_on:
+      - ucsmconecta_app
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend Spring Boot (Kotlin + JDK 21)
+  ucsmconecta_app:
+    build:
+      context: ./backend/ucsmconecta
+      dockerfile: Dockerfile
+    image: ucsmconecta_app:latest
+    container_name: ucsmconecta_app
+    environment:
+      DB_URL: jdbc:postgresql://ucsmconecta_db:5432/${POSTGRES_DB:-ucsmconecta_db}
+      DB_USERNAME: ${POSTGRES_USER:-appucsm}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}
+      SERVER_PORT: ${SERVER_PORT:-7550}
+    restart: always
+    depends_on:
+      ucsmconecta_db:
+        condition: service_healthy
+    volumes:
+      - qrcode_data:/var/ucsmconecta/qrcodes
+    networks:
+      - ucsmconecta_net
+
+  # Base de Datos PostgreSQL 16 Optimizada
+  ucsmconecta_db:
+    image: postgres:16-alpine
+    container_name: ucsmconecta_db
+    command: >
+      postgres
+      -c max_connections=100
+      -c shared_buffers=256MB
+      -c work_mem=16MB
+      -c maintenance_work_mem=64MB
+      -c effective_cache_size=768MB
+      -c random_page_cost=1.1
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-appucsm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}
+      POSTGRES_DB: ${POSTGRES_DB:-ucsmconecta_db}
+    restart: always
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-appucsm} -d ${POSTGRES_DB:-ucsmconecta_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    networks:
+      - ucsmconecta_net
+
+volumes:
+  postgres_data:
+    driver: local
+  qrcode_data:
+    driver: local
+
+networks:
+  ucsmconecta_net:
+    driver: bridge

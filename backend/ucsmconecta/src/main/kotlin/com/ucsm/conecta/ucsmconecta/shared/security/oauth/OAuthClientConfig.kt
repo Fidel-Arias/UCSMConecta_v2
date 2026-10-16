@@ -1,0 +1,114 @@
+package com.ucsm.conecta.ucsmconecta.shared.security.oauth
+
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.security.oauth2.core.AuthorizationGrantType
+import org.springframework.security.oauth2.core.ClientAuthenticationMethod
+import org.springframework.security.oauth2.core.oidc.OidcScopes
+import org.springframework.security.oauth2.server.authorization.client.InMemoryRegisteredClientRepository
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClient
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository
+import org.springframework.security.oauth2.server.authorization.settings.ClientSettings
+import org.springframework.security.oauth2.server.authorization.settings.TokenSettings
+import java.time.Duration
+import java.util.UUID
+
+@Configuration
+class OAuthClientConfig {
+
+    @Bean
+    fun registeredClientRepository():
+            RegisteredClientRepository {
+
+        val mobileClient =
+            RegisteredClient
+                .withId(UUID.randomUUID().toString())
+
+                .clientId("ucsmconecta-mobile")
+
+                /*
+                 * Aplicación pública.
+                 *
+                 * NO utiliza client_secret.
+                 * Android/iOS no pueden almacenar secretos
+                 * de cliente de forma realmente segura.
+                 */
+                .clientAuthenticationMethod(
+                    ClientAuthenticationMethod.NONE
+                )
+
+                /*
+                 * OAuth2 Authorization Code
+                 */
+                .authorizationGrantType(
+                    AuthorizationGrantType.AUTHORIZATION_CODE
+                )
+
+                /*
+                 * Refresh Token
+                 */
+                .authorizationGrantType(
+                    AuthorizationGrantType.REFRESH_TOKEN
+                )
+
+                /*
+                 * En desarrollo.
+                 *
+                 * Después colocaremos los schemes reales:
+                 * ucsmconecta://oauth/callback
+                 */
+                .redirectUri(
+                    "ucsmconecta://oauth/callback"
+                )
+                .redirectUri(
+                    "ucsmconectamod://oauth/callback"
+                )
+
+                /*
+                 * OpenID Connect
+                 */
+                .scope(OidcScopes.OPENID)
+                .scope(OidcScopes.PROFILE)
+                .scope(OidcScopes.EMAIL)
+
+                /*
+                 * Scope de nuestra API
+                 */
+                .scope("ucsmconecta.api")
+
+                /*
+                 * PKCE obligatorio.
+                 */
+                .clientSettings(
+                    ClientSettings.builder()
+                        .requireProofKey(true)
+                        .requireAuthorizationConsent(false)
+                        .build()
+                )
+
+                .tokenSettings(
+                    TokenSettings.builder()
+
+                        .accessTokenTimeToLive(
+                            Duration.ofMinutes(30)
+                        )
+
+                        .refreshTokenTimeToLive(
+                            Duration.ofDays(7)
+                        )
+
+                        /*
+                         * Rotación de refresh tokens
+                         */
+                        .reuseRefreshTokens(false)
+
+                        .build()
+                )
+
+                .build()
+
+        return InMemoryRegisteredClientRepository(
+            mobileClient
+        )
+    }
+}

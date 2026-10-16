@@ -1,0 +1,8 @@
+services:
+
+  ucsmconecta_app:
+    image: ghcr.io/fidel-arias/ucsmconecta-backend:1.0.0
+
+  ucsmconecta_frontend:
+    image: ghcr.io/fidel-arias/ucsmconecta-frontend:1.0.0
+
