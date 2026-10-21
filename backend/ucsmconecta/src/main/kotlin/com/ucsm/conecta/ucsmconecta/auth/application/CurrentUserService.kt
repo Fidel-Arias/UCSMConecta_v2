@@ -1,6 +1,7 @@
 package com.ucsm.conecta.ucsmconecta.auth.application
 
 import com.ucsm.conecta.ucsmconecta.auth.api.dto.CurrentUserResponse
+import com.ucsm.conecta.ucsmconecta.congress.infraestructure.persistence.CongressJpaEntity
 import com.ucsm.conecta.ucsmconecta.identity.role.infraestructure.persistence.CongressUserRoleJpaRepository
 import com.ucsm.conecta.ucsmconecta.identity.role.infraestructure.persistence.UserRoleJpaRepository
 import com.ucsm.conecta.ucsmconecta.identity.user.infraestructure.persistence.UserAccountJpaRepository
@@ -99,6 +100,8 @@ class CurrentUserService(
 
         val roles = (globalRoles + congressRoles).toSet()
 
+        val professionalSchool = resolveProfessionalSchool(userId)
+
         return CurrentUserResponse(
             userCode = user.code,
             personCode = person.code,
@@ -109,7 +112,35 @@ class CurrentUserService(
                 person.paternalSurname,
                 person.maternalSurname
             ).joinToString(" "),
-            roles = roles
+            roles = roles,
+            professionalSchool = professionalSchool
+        )
+    }
+
+    /**
+     * Escuela del congreso donde el usuario tiene un rol activo. Si tiene varios, se prefiere un
+     * congreso activo y, entre ellos, el más reciente.
+     */
+    private fun resolveProfessionalSchool(
+        userId: Long
+    ): CurrentUserResponse.ProfessionalSchoolSummary? {
+
+        val congress = congressUserRoleRepository
+            .findActiveByUserId(userId)
+            .map { it.congress }
+            .sortedWith(
+                compareByDescending<CongressJpaEntity> { it.isActive }
+                    .thenByDescending { it.id ?: 0L }
+            )
+            .firstOrNull()
+            ?: return null
+
+        val school = congress.professionalSchool
+
+        return CurrentUserResponse.ProfessionalSchoolSummary(
+            code = school.code,
+            schoolKey = school.schoolKey,
+            name = school.name
         )
     }
 }

@@ -15,5 +15,8 @@ data class ParticipantTypeResponse(
 
     val createdAt: Instant,
 
-    val updatedAt: Instant?
+    val updatedAt: Instant?,
+
+    /** Identificador numérico, requerido por el registro de participantes desde la app de colaboradores. */
+    val id: Long? = null
 )
