@@ -88,6 +88,7 @@ services:
     image: ucsmconecta_app:latest
     container_name: ucsmconecta_app
     environment:
+      APP_FRONTEND_URL: ${DOMAIN_NAME}
       DB_URL: jdbc:postgresql://ucsmconecta_db:5432/${POSTGRES_DB:-ucsmconecta_db}
       DB_USERNAME: ${POSTGRES_USER:-appucsm}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}
@@ -99,7 +100,10 @@ services:
     volumes:
       - qrcode_data:/var/ucsmconecta/qrcodes
     networks:
-      - ucsmconecta_net
+      ucsmconecta_net:
+        aliases:
+          - backend
+          - ucsmconecta-app
 
   # Base de Datos PostgreSQL 16 Optimizada
   ucsmconecta_db:

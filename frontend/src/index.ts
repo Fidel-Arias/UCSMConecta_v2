@@ -16,7 +16,35 @@ const proxyToBackend = async (req: Request) => {
     redirect: "manual",
   });
 
-  return res;
+  const responseHeaders = new Headers();
+  res.headers.forEach((value, key) => {
+    if (key.toLowerCase() === "location") {
+      try {
+        // Reescribir cualquier redirección absoluta (ej. http://localhost:3000/dashboard) a relativa (/dashboard)
+        const loc = new URL(value, url.origin);
+        responseHeaders.set("location", loc.pathname + loc.search);
+      } catch (_) {
+        responseHeaders.set("location", value);
+      }
+    } else {
+      responseHeaders.set(key, value);
+    }
+  });
+  // Propagación de cookies del servidor al navegador
+  if (typeof (res.headers as any).getSetCookie === "function") {
+    const cookies: string[] = (res.headers as any).getSetCookie();
+    if (cookies.length > 0) {
+      responseHeaders.delete("set-cookie");
+      for (const cookie of cookies) {
+        responseHeaders.append("set-cookie", cookie);
+      }
+    }
+  }
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers: responseHeaders,
+  });
 };
 
 const port = Number(process.env.PORT) || 3000;

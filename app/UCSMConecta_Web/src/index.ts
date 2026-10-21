@@ -8,13 +8,18 @@ async function proxyToBackend(req: Request): Promise<Response> {
   const targetUrl = new URL(url.pathname + url.search, BACKEND_URL);
 
   const headers = new Headers(req.headers);
-  headers.set("host", targetUrl.host);
+  // Evitar enviar cabecera Host con guiones bajos (viola RFC 1123 en Tomcat)
+  if (!targetUrl.host.includes('_')) {
+    headers.set("host", targetUrl.host);
+  } else {
+    headers.set("host", url.host);
+  }
 
   // Alinear Origin y Referer con el backend para que el CsrfFilter de Spring Security no bloquee la petición por discordancia de origen
-  if (headers.has("origin")) {
+  if (headers.has("origin") && !targetUrl.origin.includes('_')) {
     headers.set("origin", targetUrl.origin);
   }
-  if (headers.has("referer")) {
+  if (headers.has("referer") && !targetUrl.origin.includes('_')) {
     try {
       const refUrl = new URL(headers.get("referer")!);
       headers.set("referer", new URL(refUrl.pathname + refUrl.search, targetUrl.origin).toString());
