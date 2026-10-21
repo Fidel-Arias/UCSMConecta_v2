@@ -3,10 +3,8 @@ package org.ucsmconecta.mod.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,9 +28,11 @@ import org.ucsmconecta.mod.ui.components.body.BodyRegistroRefrigerio
 import org.ucsmconecta.mod.ui.components.body.BodyScannerQR
 import org.ucsmconecta.mod.ui.components.navbar.NavBar
 import org.ucsmconecta.mod.ui.components.refresh.RefreshableContent
-import org.ucsmconecta.mod.ui.components.titles.ConnectionStatus
+import org.ucsmconecta.mod.ui.components.titles.OfflineState
+import org.ucsmconecta.mod.ui.components.titles.rememberIsConnected
+import org.ucsmconecta.mod.ui.components.titles.rememberIsOffline
 import org.ucsmconecta.mod.ui.components.titles.TextConBorde
-import org.ucsmconecta.mod.ui.components.titles.WelcomeTitle
+import org.ucsmconecta.mod.ui.components.titles.WelcomeHeader
 import org.ucsmconecta.mod.core.network.createHttpClient
 import org.ucsmconecta.mod.core.security.TokenStorage
 import org.ucsmconecta.mod.data.model.colaborador.DataResposeColaboradorCongreso
@@ -52,7 +52,6 @@ import org.ucsmconecta.mod.ui.viewmodel.UbicacionViewModel
 
 @Composable
 fun AsistantApp(
-    carrera: String,
     token: TokenStorage
 ) {
     var selectedItemNavbar by remember { mutableStateOf(0) }
@@ -81,6 +80,14 @@ fun AsistantApp(
     val tipoParticipanteState by tipoParticipanteViewModel.uiState.collectAsState()
 
     var firstLoad by remember { mutableStateOf(true) }
+
+    // Conectividad: el indicador es inmediato; el aviso en cada sección espera 1 s para evitar falsos negativos
+    val isConnected = rememberIsConnected()
+    val isOffline = rememberIsOffline(isConnected)
+
+    // Nombre de la escuela del usuario que inició sesión (vacío mientras carga)
+    val carrera = (colaboradorState as? UiState.Success<DataResposeColaboradorCongreso>)
+        ?.data?.colaborador?.escuelaProfesional?.nombre.orEmpty()
 
     LaunchedEffect(Unit) {
         if (firstLoad) {
@@ -116,14 +123,17 @@ fun AsistantApp(
     Scaffold(
         containerColor = Color.White,
         topBar = {
+            // El fondo se aplica antes del padding de la barra de estado para que el color
+            // se extienda detrás de la hora, la batería, etc.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
                     .background(color = PrimaryColor)
-                    .padding(vertical = 8.dp)
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                TextConBorde(carrera)
+                // Texto largo: máx. 2 líneas con puntos suspensivos (ver TextConBorde)
+                TextConBorde(carrera.ifBlank { " " })
             }
         },
         bottomBar = {
@@ -148,9 +158,7 @@ fun AsistantApp(
                         .fillMaxSize()
                         .background(Color.White)
                 ) {
-                    WelcomeTitle(nombreFormateado)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ConnectionStatus()
+                    WelcomeHeader(nombreFormateado, isConnected)
 
                     RefreshableContent(
                         selectedItem = selectedItemNavbar,
@@ -160,7 +168,15 @@ fun AsistantApp(
                             }
                         }
                     ) {
-                        when (selectedItemNavbar) {
+                        if (isOffline) {
+                            OfflineState(
+                                onRetry = {
+                                    coroutineScope.launch {
+                                        recargarDatos(colaboradorCongresoViewModel, ubicacionViewModel, tipoParticipanteViewModel, token)
+                                    }
+                                }
+                            )
+                        } else when (selectedItemNavbar) {
                             0 -> BodyScannerQR(
                                 ubicacionState = ubicacionState,
                                 bloqueState = bloqueState,

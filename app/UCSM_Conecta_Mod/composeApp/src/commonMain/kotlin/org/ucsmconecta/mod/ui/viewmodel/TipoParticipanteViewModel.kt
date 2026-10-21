@@ -23,7 +23,7 @@ class TipoParticipanteViewModel(
             result.fold(
                 onSuccess = { response ->
                     if (response.isEmpty()) {
-                        _uiState.value = UiState.Error("No hay ubicaciones disponibles")
+                        _uiState.value = UiState.Error("No hay tipos de participante disponibles")
                     } else {
                         _uiState.value = UiState.Success(response)
                     }

@@ -5,8 +5,13 @@ import androidx.compose.ui.graphics.Color
 val PrimaryColor = Color(0xFF3EC4AB) // Cyan primario
 val SecondaryColor = Color(0xFF9f9f9f) // Gris oscuro secundario
 
-val SoftGray = Color(0xFFE3E3E3) // Gris suave
 val TertiaryColor = Color(0xFF92F0EA) // Cyan claro
 val ErrorColor = Color(0xFFF44336) // Rojo de error
 val CircleOnline = Color(0xFF34C759) // Color verde
-val LightGreen = Color(0xFF3CDA64) // Verde claro
+
+val InkColor = Color(0xFF0B2B27) // Tinta oscura para textos e indicadores
+val InkMutedColor = Color(0xFF5B7A75) // Texto secundario
+val PrimaryDarkColor = Color(0xFF1D8473) // Teal profundo para texto sobre fondo claro
+val MistColor = Color(0xFFE6F8F4) // Fondo teal muy suave
+val ErrorSurfaceColor = Color(0xFFFDECEA) // Fondo rojo muy suave
+val ErrorTextColor = Color(0xFFB3261E) // Texto de error sobre fondo claro

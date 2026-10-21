@@ -59,18 +59,6 @@ class ApiService(
         codigo = "0198f6b4-7c01-7000-8000-000000000040"
     )
 
-    private val defaultUbicaciones = listOf(
-        DataResponseUbicacion(id = 1L, nombre = "Auditorio Principal UCSM"),
-        DataResponseUbicacion(id = 2L, nombre = "Pabellón B - Aula 201"),
-        DataResponseUbicacion(id = 3L, nombre = "Comedor Universitario")
-    )
-
-    private val defaultDia = DataResponseDia(
-        id = 1L,
-        fecha = "2026-10-01",
-        congreso = defaultCongreso
-    )
-
     /**
      * OAuth2 Token Exchange via PKCE (/oauth2/token)
      */
@@ -175,29 +163,75 @@ class ApiService(
                     headers { append(HttpHeaders.Authorization, "Bearer $token") }
                 }
             }
-
             if (response.status == HttpStatusCode.OK) {
                 val body = response.body<DataResposeColaboradorCongreso>()
                 Result.success(body)
             } else {
-                val activeCode = runCatching { getActiveCongressCode() }.getOrDefault(defaultCongreso.codigo)
-                Result.success(crearColaboradorDefault(activeCode))
+                Result.success(colaboradorDelUsuarioActual(idColaborador))
             }
         } catch (_: Exception) {
-            val activeCode = runCatching { getActiveCongressCode() }.getOrDefault(defaultCongreso.codigo)
-            Result.success(crearColaboradorDefault(activeCode))
+            Result.success(colaboradorDelUsuarioActual(idColaborador))
         }
     }
 
-    private fun crearColaboradorDefault(congressCode: String? = null): DataResposeColaboradorCongreso {
+    /**
+     * Arma el colaborador con los datos reales de la sesión: primero el perfil de participante
+     * (nombre y escuela) y, si no existe, la cuenta autenticada (solo nombre). Si no se puede
+     * obtener nada (p. ej. sin internet) devuelve nombre y escuela vacíos; nunca datos de otra persona.
+     */
+    private suspend fun colaboradorDelUsuarioActual(idColaborador: Long): DataResposeColaboradorCongreso {
+        val activeCode = runCatching { getActiveCongressCode() }.getOrDefault(defaultCongreso.codigo)
+
+        runCatching {
+            val url = "$baseUrl/api/v2/me"
+            val response = getAuthed(url)
+            val bodyText = response.bodyAsText()
+            if (response.status == HttpStatusCode.OK) {
+                val profile = json.decodeFromString<MeProfileLiteDto>(bodyText)
+                return crearColaborador(
+                    id = idColaborador,
+                    nombres = profile.person.fullName,
+                    escuelaNombre = profile.professionalSchool.name,
+                    escuelaCodigo = profile.professionalSchool.code,
+                    congressCode = activeCode
+                )
+            }
+        }
+
+        runCatching {
+            val url = "$baseUrl/api/v2/auth/me"
+            val response = getAuthed(url)
+            val bodyText = response.bodyAsText()
+            if (response.status == HttpStatusCode.OK) {
+                val user = json.decodeFromString<CurrentUserLiteDto>(bodyText)
+                return crearColaborador(
+                    id = idColaborador,
+                    nombres = user.fullName,
+                    escuelaNombre = user.professionalSchool?.name.orEmpty(),
+                    escuelaCodigo = user.professionalSchool?.code.orEmpty(),
+                    congressCode = activeCode
+                )
+            }
+        }
+
+        return crearColaborador(idColaborador, "", "", "", activeCode)
+    }
+
+    private fun crearColaborador(
+        id: Long,
+        nombres: String,
+        escuelaNombre: String,
+        escuelaCodigo: String,
+        congressCode: String? = null
+    ): DataResposeColaboradorCongreso {
         return DataResposeColaboradorCongreso(
             colaborador = DataResponseColaborador(
-                id = 3,
-                nombres = "Carlos Alberto Gómez Vargas",
+                id = id.toInt(),
+                nombres = nombres,
                 escuelaProfesional = DataResponseEscuelaProfesional(
-                    id = 1L,
-                    nombre = "Escuela Profesional de Ingeniería de Sistemas",
-                    codigo = "EPIIS"
+                    id = 0L,
+                    nombre = escuelaNombre,
+                    codigo = escuelaCodigo
                 )
             ),
             congreso = if (!congressCode.isNullOrBlank()) defaultCongreso.copy(codigo = congressCode) else defaultCongreso
@@ -398,30 +432,34 @@ class ApiService(
 
     suspend fun obtenerTodosLosTiposParticipantes(): Result<List<DataTipoParticipanteResponse>> {
         return try {
-            val token = llamarToken()
-            val response = client.get("$baseUrl/api/tipos-participantes") {
-                contentType(ContentType.Application.Json)
-                if (token.isNotBlank()) {
-                    headers { append(HttpHeaders.Authorization, "Bearer $token") }
-                }
-            }
-            if (response.status == HttpStatusCode.OK) {
-                val body = response.body<List<DataTipoParticipanteResponse>>()
-                if (body.isEmpty()) Result.success(defaultTiposParticipante()) else Result.success(body)
-            } else {
-                Result.success(defaultTiposParticipante())
-            }
-        } catch (_: Exception) {
-            Result.success(defaultTiposParticipante())
-        }
-    }
+            // Tipos de participante registrados y activos (máx. 100 por página en el backend)
+            val url = "$baseUrl/api/v2/participant-types?active=true&size=100"
+            val response = getAuthed(url)
+            val bodyText = response.bodyAsText()
 
-    private fun defaultTiposParticipante(): List<DataTipoParticipanteResponse> {
-        return listOf(
-            DataTipoParticipanteResponse(id = 1L, descripcion = "Estudiante"),
-            DataTipoParticipanteResponse(id = 2L, descripcion = "Docente"),
-            DataTipoParticipanteResponse(id = 3L, descripcion = "Profesional / Público General")
-        )
+            if (response.status == HttpStatusCode.Unauthorized) {
+                return Result.failure(UnauthorizedException("Sesión expirada"))
+            }
+            if (response.status != HttpStatusCode.OK) {
+                return Result.failure(Exception("No se pudieron cargar los tipos de participante (${response.status.value})"))
+            }
+
+            val tipos = json.decodeFromString<ParticipantTypePageDto>(bodyText).content
+                .filter { it.isActive }
+            // El registro identifica el tipo por su id numérico; si el servidor no lo envía no se puede registrar
+            val conId = tipos.mapNotNull { tipo ->
+                tipo.id?.let { DataTipoParticipanteResponse(id = it, descripcion = tipo.description) }
+            }
+            if (tipos.isNotEmpty() && conId.isEmpty()) {
+                Result.failure(Exception("El servidor no envió el id de los tipos de participante. Actualice el backend."))
+            } else {
+                Result.success(conId)
+            }
+        } catch (e: UnauthorizedException) {
+            Result.failure(e)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     suspend fun registrarAsistencia(request: DataRequestAsistencia): Result<DataResponseAsistencia> {
@@ -636,4 +674,40 @@ private data class PublicCongressDto(
     val code: String? = null,
     val acronym: String? = null,
     val name: String? = null
+)
+
+/** Campos mínimos de GET /api/v2/me que necesita el panel de moderadores. */
+@Serializable
+private data class MeProfileLiteDto(
+    val person: Person,
+    val professionalSchool: School
+) {
+    @Serializable
+    data class Person(val fullName: String)
+
+    @Serializable
+    data class School(val code: String, val name: String)
+}
+
+/** Campos mínimos de GET /api/v2/auth/me. */
+@Serializable
+private data class CurrentUserLiteDto(
+    val fullName: String,
+    val professionalSchool: School? = null
+) {
+    @Serializable
+    data class School(val code: String, val name: String)
+}
+
+
+/** Respuesta paginada de GET /api/v2/participant-types (solo los campos usados). */
+@Serializable
+private data class ParticipantTypePageDto(val content: List<ParticipantTypeItemDto> = emptyList())
+
+@Serializable
+private data class ParticipantTypeItemDto(
+    val code: String,
+    val description: String,
+    val isActive: Boolean = true,
+    val id: Long? = null
 )

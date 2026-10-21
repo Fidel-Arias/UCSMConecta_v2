@@ -45,6 +45,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.ucsmconecta.mod.data.model.bloques.DataResponseBloque
 import org.ucsmconecta.mod.data.model.participante.DataTipoParticipanteResponse
+import org.ucsmconecta.mod.core.util.toTitleCase
 import org.ucsmconecta.mod.data.model.ubicacion.DataResponseUbicacion
 import org.ucsmconecta.mod.data.model.uistate.UiState
 import org.ucsmconecta.mod.ui.components.icons.getIconEditDocument
@@ -53,7 +54,6 @@ import org.ucsmconecta.mod.ui.components.icons.getIconUserAdd
 import org.ucsmconecta.mod.ui.components.inputs.CustomSelect
 import org.ucsmconecta.mod.ui.components.message.MessageModal
 import org.ucsmconecta.mod.ui.theme.PrimaryColor
-import org.ucsmconecta.mod.ui.theme.SecondaryColor
 import org.ucsmconecta.mod.ui.viewmodel.BloqueViewModel
 import org.ucsmconecta.mod.ui.viewmodel.ParticipanteViewModel
 import org.ucsmconecta.mod.ui.viewmodel.ScannerViewModel
@@ -496,7 +496,7 @@ fun RegistroParticipanteDialog(
 
                     OutlinedTextField(
                         value = nombres,
-                        onValueChange = { nombres = it.uppercase() },
+                        onValueChange = { nombres = it.toTitleCase() },
                         label = { Text("Nombres") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
@@ -515,7 +515,7 @@ fun RegistroParticipanteDialog(
 
                     OutlinedTextField(
                         value = apPaterno,
-                        onValueChange = { apPaterno = it.uppercase() },
+                        onValueChange = { apPaterno = it.toTitleCase() },
                         label = { Text("Apellido Paterno") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
@@ -534,7 +534,7 @@ fun RegistroParticipanteDialog(
 
                     OutlinedTextField(
                         value = apMaterno,
-                        onValueChange = { apMaterno = it.uppercase() },
+                        onValueChange = { apMaterno = it.toTitleCase() },
                         label = { Text("Apellido Materno") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),

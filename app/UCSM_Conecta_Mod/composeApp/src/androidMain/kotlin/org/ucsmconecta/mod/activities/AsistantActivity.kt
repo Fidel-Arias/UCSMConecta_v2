@@ -31,16 +31,15 @@ class AsistantActivity : ComponentActivity() {
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
 
-        // Cambiar el color de la barra de estado a cyan
-        window.statusBarColor = PrimaryColor.toArgb() // cyan
+        // La barra de estado toma el color de la franja de la escuela (PrimaryColor, que se dibuja detrás de ella).
+        // El color de fondo es claro, así que los iconos (hora, batería, etc.) van oscuros.
+        window.statusBarColor = PrimaryColor.toArgb()
+        WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = true
 
         val tokenStorage = getTokenStorage()
 
         setContent {
-            AsistantApp(
-                carrera = "Escuela Profesional de Ingeniería de Sistemas",
-                token = tokenStorage
-            )
+            AsistantApp(token = tokenStorage)
         }
     }
 }

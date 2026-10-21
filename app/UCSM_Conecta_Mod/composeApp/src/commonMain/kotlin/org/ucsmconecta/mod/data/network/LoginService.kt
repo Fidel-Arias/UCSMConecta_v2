@@ -24,8 +24,6 @@ class LoginService(
                 setBody(request)
             }.bodyAsText()
 
-            println("🔥 Respuesta del servidor: $responseText")
-
             // Intentar parsear como LoginResponse
             val login = Json.decodeFromString<LoginResponse>(responseText)
             Result.success(login)
