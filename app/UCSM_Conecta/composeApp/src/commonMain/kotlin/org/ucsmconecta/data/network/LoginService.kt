@@ -1,7 +1,6 @@
 package org.ucsmconecta.data.network
 
 import io.ktor.client.HttpClient
-import io.ktor.client.call.body
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -13,8 +12,6 @@ import org.ucsmconecta.data.errors.ErrorResponse
 import org.ucsmconecta.data.model.login.LoginRequest
 import org.ucsmconecta.data.model.login.LoginResponse
 
-import org.ucsmconecta.data.network.ApiConfig
-
 class LoginService(
     private val client: HttpClient
 ) {
@@ -25,8 +22,6 @@ class LoginService(
                 contentType(ContentType.Application.Json)
                 setBody(request)
             }.bodyAsText()
-
-            println("🔥 Respuesta del servidor: $responseText")
 
             // Intentar parsear como LoginResponse
             val login = Json.decodeFromString<LoginResponse>(responseText)
