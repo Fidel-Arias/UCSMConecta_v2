@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
+import org.ucsmconecta.ui.theme.UcsmTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -67,7 +67,7 @@ actual fun App(startActivityInterface: () -> Unit) {
             label = "slideLeft"
         )
 
-        MaterialTheme {
+        UcsmTheme {
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbarHostState) },
             ) { innerPadding ->

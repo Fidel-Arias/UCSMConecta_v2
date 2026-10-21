@@ -35,6 +35,7 @@ import org.ucsmconecta.ui.components.body.CommentsInterface
 import org.ucsmconecta.ui.components.body.PerfilInterface
 import org.ucsmconecta.ui.components.body.PresentationsInterface
 import org.ucsmconecta.ui.components.navbar.Navbar
+import org.ucsmconecta.ui.theme.UcsmTheme
 import org.ucsmconecta.ui.components.refresh.RefreshableContent
 import ucsmconecta.composeapp.generated.resources.Res
 import ucsmconecta.composeapp.generated.resources.campusUcsmManiana
@@ -61,79 +62,81 @@ actual fun InterfazUserApp(tokenStorage: TokenStorage) {
         }
     }
 
-    Scaffold(
-        bottomBar = {
-            Navbar(
-                selectedItem = selectedItemNavbar,
-                onItemSelected = { newItem ->
-                    when (newItem) {
-                        3 -> {
-                            CoroutineScope(Dispatchers.Default).launch {
-                                getTokenStorage().clear()
+    UcsmTheme {
+        Scaffold(
+            bottomBar = {
+                Navbar(
+                    selectedItem = selectedItemNavbar,
+                    onItemSelected = { newItem ->
+                        when (newItem) {
+                            3 -> {
+                                CoroutineScope(Dispatchers.Default).launch {
+                                    getTokenStorage().clear()
+                                }
                             }
+                            else -> selectedItemNavbar = newItem
                         }
-                        else -> selectedItemNavbar = newItem
                     }
-                }
-            )
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            Image(
-                painter = imageUCSMManiana,
-                contentDescription = "Campus UCSM",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp)
-                    .align(Alignment.TopCenter),
-                contentScale = ContentScale.Crop
-            )
-
+                )
+            }
+        ) { innerPadding ->
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp)
-                    .align(Alignment.TopCenter)
-                    .background(Color.Black.copy(alpha = 0.35f))
-            )
-
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .zIndex(2f)
-                    .padding(top = 180.dp),
-                shadowElevation = 8.dp,
-                shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
-                color = Color.White
+                    .fillMaxSize()
+                    .padding(innerPadding)
             ) {
-                RefreshableContent(
-                    selectedItem = selectedItemNavbar,
-                    onRefresh = {
-                        coroutineScope.launch {
-                            meViewModel.refreshAll()
-                        }
-                    }
+                Image(
+                    painter = imageUCSMManiana,
+                    contentDescription = "Campus UCSM",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(250.dp)
+                        .align(Alignment.TopCenter),
+                    contentScale = ContentScale.Crop
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(250.dp)
+                        .align(Alignment.TopCenter)
+                        .background(Color.Black.copy(alpha = 0.35f))
+                )
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .zIndex(2f)
+                        .padding(top = 180.dp),
+                    shadowElevation = 8.dp,
+                    shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
+                    color = Color.White
                 ) {
-                    when (selectedItemNavbar) {
-                        0 -> PerfilInterface(
-                            title = "PERFIL",
-                            modifier = Modifier.fillMaxSize(),
-                            meViewModel = meViewModel
-                        )
-                        1 -> PresentationsInterface(
-                            title = "PONENCIAS",
-                            modifier = Modifier.fillMaxSize(),
-                            meViewModel = meViewModel
-                        )
-                        2 -> CommentsInterface(
-                            title = "COMENTARIOS",
-                            modifier = Modifier.fillMaxSize(),
-                            meViewModel = meViewModel
-                        )
+                    RefreshableContent(
+                        selectedItem = selectedItemNavbar,
+                        onRefresh = {
+                            coroutineScope.launch {
+                                meViewModel.refreshAll()
+                            }
+                        }
+                    ) {
+                        when (selectedItemNavbar) {
+                            0 -> PerfilInterface(
+                                title = "PERFIL",
+                                modifier = Modifier.fillMaxSize(),
+                                meViewModel = meViewModel
+                            )
+                            1 -> PresentationsInterface(
+                                title = "PONENCIAS",
+                                modifier = Modifier.fillMaxSize(),
+                                meViewModel = meViewModel
+                            )
+                            2 -> CommentsInterface(
+                                title = "COMENTARIOS",
+                                modifier = Modifier.fillMaxSize(),
+                                meViewModel = meViewModel
+                            )
+                        }
                     }
                 }
             }

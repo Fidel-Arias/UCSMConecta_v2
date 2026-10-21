@@ -186,6 +186,13 @@ class MeViewModel(
     val commentsState: StateFlow<ApiResult<List<MeCommentDto>>> = _commentsState.asStateFlow()
 
     // ── Acciones de comentarios ───────────────────────────────────────────────
+    /** Código del comentario que se está eliminando (null si no hay ninguno en curso). */
+    private val _deletingCommentCode = MutableStateFlow<String?>(null)
+    val deletingCommentCode: StateFlow<String?> = _deletingCommentCode.asStateFlow()
+
+    private val _isPostingComment = MutableStateFlow(false)
+    val isPostingComment: StateFlow<Boolean> = _isPostingComment.asStateFlow()
+
     private val _postCommentResult = MutableStateFlow<Boolean?>(null)
     val postCommentResult: StateFlow<Boolean?> = _postCommentResult.asStateFlow()
 
@@ -365,10 +372,14 @@ class MeViewModel(
     /**
      * Carga comentarios del congreso activo e inicia escucha WebSocket en tiempo real.
      */
-    fun loadComments(congressCode: String) {
+    /**
+     * @param silent si es true, no pasa por el estado Loading: la lista actual sigue visible
+     * mientras se actualiza (se usa al publicar un comentario).
+     */
+    fun loadComments(congressCode: String, silent: Boolean = false) {
         webSocketCommentsClient?.connect(congressCode)
         viewModelScope.launch {
-            _commentsState.value = ApiResult.Loading
+            if (!silent) _commentsState.value = ApiResult.Loading
             getLiveCommentsUseCase(congressCode)
                 .onSuccess { _commentsState.value = ApiResult.Success(it) }
                 .onFailure {
@@ -383,27 +394,42 @@ class MeViewModel(
         webSocketCommentsClient?.disconnect()
     }
 
-    fun postComment(content: String, parentCode: String? = null) {
+    fun postComment(content: String, parentCode: String? = null, onSuccess: () -> Unit = {}) {
         val congressCode = _activeCongress.value?.congress?.code ?: return
+        // Evita envíos duplicados mientras hay uno en curso
+        if (_isPostingComment.value) return
+        _isPostingComment.value = true
         viewModelScope.launch {
-            postLiveCommentUseCase(congressCode, content, parentCode)
-                .onSuccess {
-                    _postCommentResult.value = true
-                    loadComments(congressCode)
-                }
-                .onFailure {
-                    _postCommentResult.value = false
-                    checkUnauthorized(it)
-                }
+            try {
+                postLiveCommentUseCase(congressCode, content, parentCode)
+                    .onSuccess {
+                        _postCommentResult.value = true
+                        onSuccess()
+                        loadComments(congressCode, silent = true)
+                    }
+                    .onFailure {
+                        _postCommentResult.value = false
+                        checkUnauthorized(it)
+                    }
+            } finally {
+                _isPostingComment.value = false
+            }
         }
     }
 
     fun deleteComment(commentCode: String) {
         val congressCode = _activeCongress.value?.congress?.code ?: return
+        // Un solo borrado a la vez
+        if (_deletingCommentCode.value != null) return
+        _deletingCommentCode.value = commentCode
         viewModelScope.launch {
-            deleteCommentUseCase(congressCode, commentCode)
-                .onSuccess { loadComments(congressCode) }
-                .onFailure { checkUnauthorized(it) }
+            try {
+                deleteCommentUseCase(congressCode, commentCode)
+                    .onSuccess { loadComments(congressCode, silent = true) }
+                    .onFailure { checkUnauthorized(it) }
+            } finally {
+                _deletingCommentCode.value = null
+            }
         }
     }
 

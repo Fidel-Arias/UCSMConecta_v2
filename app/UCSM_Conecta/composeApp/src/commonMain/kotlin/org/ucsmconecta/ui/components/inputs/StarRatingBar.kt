@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -22,6 +20,12 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.ui.text.style.TextAlign
+import org.ucsmconecta.ui.theme.InkMutedColor
+import org.ucsmconecta.ui.theme.LineColor
+import org.ucsmconecta.ui.theme.PrimaryColor
+import org.ucsmconecta.ui.theme.PrimaryDarkColor
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -41,8 +45,8 @@ fun StarRatingBar(
     modifier: Modifier = Modifier,
     isReadOnly: Boolean = false,
     starSize: Dp = 28.dp,
-    starColor: Color = Color(0xFFFFB300),
-    emptyStarColor: Color = Color(0xFFE0E0E0),
+    starColor: Color = PrimaryColor,
+    emptyStarColor: Color = LineColor,
     showLabel: Boolean = true,
     label: String? = null
 ) {
@@ -71,7 +75,9 @@ fun StarRatingBar(
                     fontSize = (starSize.value).sp,
                     color = if (isFilled) starColor else emptyStarColor,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
+                        .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                         .scale(scale)
                         .then(
                             if (!isReadOnly) {
@@ -99,8 +105,8 @@ fun StarRatingBar(
             }
             Text(
                 text = displayLabel,
-                fontSize = 11.sp,
-                color = if (rating > 0) starColor else Color(0xFF9E9E9E),
+                fontSize = 13.sp,
+                color = if (rating > 0) PrimaryDarkColor else InkMutedColor,
                 fontWeight = if (rating > 0) FontWeight.SemiBold else FontWeight.Normal,
                 modifier = Modifier.padding(top = 2.dp)
             )

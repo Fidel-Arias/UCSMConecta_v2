@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,11 +53,15 @@ import org.ucsmconecta.data.network.ApiService
 import org.ucsmconecta.data.repository.AuthRepository
 import org.ucsmconecta.ui.components.icons.getIconKey
 import org.ucsmconecta.ui.components.modal.OAuthWebViewModal
+import org.ucsmconecta.ui.theme.ErrorColor
+import org.ucsmconecta.ui.theme.InkColor
 import org.ucsmconecta.ui.theme.PrimaryColor
+import org.ucsmconecta.ui.theme.SecondaryColor
 import org.ucsmconecta.ui.viewmodel.LoginViewModel
 import ucsmconecta.composeapp.generated.resources.ReadexProBold
 import ucsmconecta.composeapp.generated.resources.Res
 import ucsmconecta.composeapp.generated.resources.logoJinis2025
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun BodyLogin(onLoginSuccess: () -> Unit) {
@@ -159,16 +164,16 @@ fun LoginOAuth(
             // Badge Superior
             Surface(
                 shape = CircleShape,
-                color = PrimaryColor.copy(alpha = 0.25f),
-                border = BorderStroke(1.dp, PrimaryColor.copy(alpha = 0.5f))
+                color = PrimaryColor.copy(alpha = 0.22f),
+                border = BorderStroke(1.dp, SecondaryColor.copy(alpha = 0.6f))
             ) {
                 Text(
                     text = "ACCESO PARTICIPANTES",
                     fontFamily = readexProBold,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+                    color = SecondaryColor,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                     letterSpacing = 1.sp
                 )
             }
@@ -186,11 +191,11 @@ fun LoginOAuth(
 
             Text(
                 text = "Ingresa con tu cuenta institucional de la Universidad Católica de Santa María",
-                fontSize = 13.sp,
-                color = Color.White.copy(alpha = 0.75f),
+                fontSize = 14.sp,
+                color = Color.White.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp, bottom = 22.dp),
-                lineHeight = 18.sp
+                modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
+                lineHeight = 20.sp
             )
 
             when (uiState) {
@@ -210,7 +215,7 @@ fun LoginOAuth(
                         modifier = Modifier.padding(vertical = 12.dp)
                     ) {
                         CircularProgressIndicator(
-                            color = Color(0xFFFFD700),
+                            color = SecondaryColor,
                             strokeWidth = 3.dp,
                             modifier = Modifier.size(44.dp)
                         )
@@ -236,20 +241,20 @@ fun LoginOAuth(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFF3B0D11),
-                        border = BorderStroke(1.dp, Color(0xFFFF4D4D).copy(alpha = 0.5f))
+                        color = ErrorColor.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, ErrorColor.copy(alpha = 0.7f))
                     ) {
                         Text(
                             text = message,
-                            color = Color(0xFFFFB3B3),
-                            fontSize = 13.sp,
+                            color = Color(0xFFFFB4AB),
+                            fontSize = 14.sp,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(12.dp)
                         )
                     }
 
                     LaunchedEffect(message) {
-                        delay(4000)
+                        delay(4000.milliseconds)
                         viewModel.resetState()
                     }
 
@@ -279,11 +284,12 @@ fun InstitutionalLoginButton(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(55.dp)
+            .heightIn(min = 56.dp)
             .shadow(8.dp, RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = PrimaryColor
+            containerColor = PrimaryColor,
+            contentColor = InkColor
         ),
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
     ) {
@@ -293,12 +299,12 @@ fun InstitutionalLoginButton(
         ) {
             Icon(
                 imageVector = getIconKey(),
-                contentDescription = "Key"
+                contentDescription = null
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = text,
-                color = Color.White,
+                color = InkColor,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )

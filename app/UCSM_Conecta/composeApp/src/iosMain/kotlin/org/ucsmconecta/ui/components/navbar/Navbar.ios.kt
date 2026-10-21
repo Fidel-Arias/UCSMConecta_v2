@@ -1,10 +1,5 @@
 package org.ucsmconecta.ui.components.navbar
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.ChatBubbleOutline
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -14,6 +9,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import org.ucsmconecta.ui.components.icons.getIconChat
+import org.ucsmconecta.ui.components.icons.getIconGroups
+import org.ucsmconecta.ui.components.icons.getIconLogout
+import org.ucsmconecta.ui.components.icons.getIconProfile
+import org.ucsmconecta.ui.theme.InkColor
+import org.ucsmconecta.ui.theme.InkMutedColor
 import org.ucsmconecta.ui.theme.SecondaryColor
 
 @Composable
@@ -28,15 +29,15 @@ actual fun Navbar(
             selected = selectedItem == 0,
             onClick = { onItemSelected(0) },
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = Color.Black,
-                unselectedIconColor = Color.Gray,
-                selectedTextColor = Color.Black,
-                unselectedTextColor = Color.Gray,
+                selectedIconColor = InkColor,
+                unselectedIconColor = InkMutedColor,
+                selectedTextColor = InkColor,
+                unselectedTextColor = InkMutedColor,
                 indicatorColor = SecondaryColor
             ),
             icon = {
                 Icon(
-                    imageVector = Icons.Filled.PersonOutline,
+                    imageVector = getIconProfile(),
                     contentDescription = "Perfil",
                 )
             },
@@ -51,15 +52,15 @@ actual fun Navbar(
             selected = selectedItem == 1,
             onClick = { onItemSelected(1) },
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = Color.Black,
-                unselectedIconColor = Color.Gray,
-                selectedTextColor = Color.Black,
-                unselectedTextColor = Color.Gray,
+                selectedIconColor = InkColor,
+                unselectedIconColor = InkMutedColor,
+                selectedTextColor = InkColor,
+                unselectedTextColor = InkMutedColor,
                 indicatorColor = SecondaryColor
             ),
             icon = {
                 Icon(
-                    imageVector = Icons.Filled.Groups,
+                    imageVector = getIconGroups(),
                     contentDescription = "Ponencias",
                 )
             },
@@ -74,15 +75,15 @@ actual fun Navbar(
             selected = selectedItem == 2,
             onClick = { onItemSelected(2) },
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = Color.Black,
-                unselectedIconColor = Color.Gray,
-                selectedTextColor = Color.Black,
-                unselectedTextColor = Color.Gray,
+                selectedIconColor = InkColor,
+                unselectedIconColor = InkMutedColor,
+                selectedTextColor = InkColor,
+                unselectedTextColor = InkMutedColor,
                 indicatorColor = SecondaryColor
             ),
             icon = {
                 Icon(
-                    imageVector = Icons.Filled.ChatBubbleOutline,
+                    imageVector = getIconChat(),
                     contentDescription = "Comentarios",
                 )
             },
@@ -99,15 +100,15 @@ actual fun Navbar(
             selected = selectedItem == 3,
             onClick = { onItemSelected(3) },
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = Color.Black,
-                unselectedIconColor = Color.Gray,
-                selectedTextColor = Color.Black,
-                unselectedTextColor = Color.Gray,
+                selectedIconColor = InkColor,
+                unselectedIconColor = InkMutedColor,
+                selectedTextColor = InkColor,
+                unselectedTextColor = InkMutedColor,
                 indicatorColor = SecondaryColor
             ),
             icon = {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                    imageVector = getIconLogout(),
                     contentDescription = "Salir",
                 )
             },

@@ -23,23 +23,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
+import org.ucsmconecta.data.model.me.MeCommentDto
 import org.ucsmconecta.ui.components.card.CardComment
+import org.ucsmconecta.ui.components.card.CommentReplyUi
 import org.ucsmconecta.ui.components.icons.getIconError
 import org.ucsmconecta.ui.components.inputs.CommentTextField
 import org.ucsmconecta.core.network.ApiResult
 import org.ucsmconecta.ui.theme.ErrorColor
+import org.ucsmconecta.ui.components.header.ScreenTitle
+import org.ucsmconecta.ui.theme.ErrorTextColor
+import org.ucsmconecta.ui.theme.InkMutedColor
+import org.ucsmconecta.ui.theme.labelFontFamily
 import org.ucsmconecta.ui.theme.PrimaryColor
 import org.ucsmconecta.ui.viewmodel.MeViewModel
 import org.ucsmconecta.util.parseCreatedAt
 import ucsmconecta.composeapp.generated.resources.Res
-import ucsmconecta.composeapp.generated.resources.Righteous_Regular
 import ucsmconecta.composeapp.generated.resources.userman_icon
 
 /**
@@ -52,11 +55,17 @@ fun CommentsInterface(
     modifier: Modifier,
     meViewModel: MeViewModel
 ) {
-    val righteousFont = FontFamily(Font(Res.font.Righteous_Regular))
+    val righteousFont = labelFontFamily()
     val scrollState = rememberScrollState()
     var commentText by remember { mutableStateOf("") }
+    var replyingTo by remember { mutableStateOf<MeCommentDto?>(null) }
 
     val commentsState by meViewModel.commentsState.collectAsState()
+    val isPosting by meViewModel.isPostingComment.collectAsState()
+    val deletingCode by meViewModel.deletingCommentCode.collectAsState()
+    val profileState by meViewModel.profileState.collectAsState()
+    // El autor se compara por código de persona (no por nombre) para identificar mis comentarios
+    val myPersonCode = (profileState as? ApiResult.Success)?.data?.person?.code
     val activeCongress by meViewModel.activeCongress.collectAsState()
 
     androidx.compose.runtime.LaunchedEffect(activeCongress?.congress?.code) {
@@ -75,22 +84,7 @@ fun CommentsInterface(
 
     Box(modifier = modifier.fillMaxSize()) {
         // Título fijo en la parte superior
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .background(Color.White)
-                .zIndex(2f),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = title,
-                fontSize = 24.sp,
-                color = Color.Black,
-                textAlign = TextAlign.Center,
-                fontFamily = righteousFont
-            )
-        }
+        ScreenTitle(title = title, modifier = Modifier.zIndex(2f))
 
         // Contenido scrollable con espacio para el input inferior
         Column(
@@ -104,7 +98,7 @@ fun CommentsInterface(
                 modifier = Modifier
                     .verticalScroll(scrollState)
                     .fillMaxSize()
-                    .padding(top = 56.dp, bottom = 70.dp),
+                    .padding(top = 60.dp, bottom = if (replyingTo != null) 140.dp else 84.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 when (val state = commentsState) {
@@ -120,7 +114,12 @@ fun CommentsInterface(
                     }
 
                     is ApiResult.Success -> {
-                        val comments = state.data.filter { it.isActive }
+                        val allActive = state.data.filter { it.isActive }
+                        val activeCodes = allActive.map { it.code }.toSet()
+                        // Comentarios raíz: sin padre, o cuyo padre ya no está disponible
+                        val comments = allActive.filter {
+                            it.parentCommentCode == null || it.parentCommentCode !in activeCodes
+                        }
                         if (comments.isEmpty()) {
                             Box(
                                 modifier = Modifier
@@ -130,21 +129,45 @@ fun CommentsInterface(
                             ) {
                                 Text(
                                     text = "Aún no hay comentarios.\n¡Sé el primero!",
-                                    color = Color.Gray,
+                                    color = InkMutedColor,
                                     textAlign = TextAlign.Center,
-                                    fontSize = 14.sp
+                                    fontSize = 16.sp,
+                                    lineHeight = 24.sp,
+                                    fontFamily = righteousFont
                                 )
                             }
                         } else {
                             comments.forEach { comment ->
                                 // Parsear fecha/hora del createdAt (formato ISO: 2025-07-17T09:30:00)
                                 val (date, hour) = parseCreatedAt(comment.createdAt)
+                                // Respuestas: anidadas en el comentario o devueltas como lista plana con parentCommentCode
+                                val replies = (comment.replies.filter { it.isActive } +
+                                    allActive.filter { it.parentCommentCode == comment.code })
+                                    .distinctBy { it.code }
+                                    .map { reply ->
+                                        val (rDate, rHour) = parseCreatedAt(reply.createdAt)
+                                        CommentReplyUi(
+                                            code = reply.code,
+                                            nameUser = reply.author.fullName,
+                                            date = rDate,
+                                            hour = rHour,
+                                            text = reply.content ?: "(mensaje eliminado)",
+                                            canDelete = myPersonCode != null && reply.author.personCode == myPersonCode,
+                                            isDeleting = deletingCode == reply.code,
+                                            onDelete = { meViewModel.deleteComment(reply.code) }
+                                        )
+                                    }
                                 CardComment(
                                     fotoPerfil = painterResource(Res.drawable.userman_icon),
                                     nameUser = comment.author.fullName,
                                     date = date,
                                     hour = hour,
-                                    comment = comment.content ?: "(mensaje eliminado)"
+                                    comment = comment.content ?: "(mensaje eliminado)",
+                                    onReply = { replyingTo = comment },
+                                    replies = replies,
+                                    canDelete = myPersonCode != null && comment.author.personCode == myPersonCode,
+                                    isDeleting = deletingCode == comment.code,
+                                    onDelete = { meViewModel.deleteComment(comment.code) }
                                 )
                             }
                         }
@@ -163,10 +186,10 @@ fun CommentsInterface(
                                 modifier = Modifier.size(48.dp)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text("Error al cargar los comentarios", color = ErrorColor)
+                            Text("Error al cargar los comentarios", color = ErrorTextColor, fontFamily = righteousFont, fontSize = 16.sp)
                             Text(
                                 text = state.exception.message ?: "Error al cargar los comentarios",
-                                color = Color.Gray,
+                                color = InkMutedColor,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
@@ -182,11 +205,17 @@ fun CommentsInterface(
             onValueChange = { commentText = it },
             onSendClick = {
                 val text = commentText.trim()
-                if (text.isNotEmpty()) {
-                    meViewModel.postComment(content = text)
-                    commentText = ""
+                if (text.isNotEmpty() && !isPosting) {
+                    // El texto y la respuesta se limpian solo si el envío tuvo éxito
+                    meViewModel.postComment(content = text, parentCode = replyingTo?.code) {
+                        commentText = ""
+                        replyingTo = null
+                    }
                 }
             },
+            isSending = isPosting,
+            replyingToName = replyingTo?.author?.fullName,
+            onCancelReply = { replyingTo = null },
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color.White)

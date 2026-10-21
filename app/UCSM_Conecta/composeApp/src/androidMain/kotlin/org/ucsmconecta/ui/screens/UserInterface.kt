@@ -27,8 +27,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.ucsmconecta.activities.LoginActivity
@@ -36,14 +34,16 @@ import org.ucsmconecta.ui.components.body.CommentsInterface
 import org.ucsmconecta.ui.components.body.PerfilInterface
 import org.ucsmconecta.ui.components.body.PresentationsInterface
 import org.ucsmconecta.ui.components.navbar.Navbar
+import org.ucsmconecta.ui.theme.UcsmTheme
 import org.ucsmconecta.ui.components.refresh.RefreshableContent
 import org.ucsmconecta.di.AppModule
 import org.ucsmconecta.core.errors.UnauthorizedException
 import org.ucsmconecta.core.security.TokenStorage
-import org.ucsmconecta.core.security.getTokenStorage
 import ucsmconecta.composeapp.generated.resources.Res
 import ucsmconecta.composeapp.generated.resources.campusUcsmManiana
 
+// Falso positivo de lint: su analizador usa Kotlin 2.0 y no resuelve los tipos de este proyecto (Kotlin 2.2)
+@Suppress("RememberReturnType")
 @Composable
 actual fun InterfazUserApp(tokenStorage: TokenStorage) {
     val imageUCSMManiana = painterResource(Res.drawable.campusUcsmManiana)
@@ -90,81 +90,83 @@ actual fun InterfazUserApp(tokenStorage: TokenStorage) {
         }
     }
 
-    Scaffold(
-        bottomBar = {
-            Navbar(
-                selectedItem = selectedItemNavbar,
-                onItemSelected = { newItem ->
-                    when (newItem) {
-                        3 -> {
-                            // Logout completo: revocar token, limpiar almacenamiento y redirigir
-                            meViewModel.logout()
+    UcsmTheme {
+        Scaffold(
+            bottomBar = {
+                Navbar(
+                    selectedItem = selectedItemNavbar,
+                    onItemSelected = { newItem ->
+                        when (newItem) {
+                            3 -> {
+                                // Logout completo: revocar token, limpiar almacenamiento y redirigir
+                                meViewModel.logout()
+                            }
+                            else -> selectedItemNavbar = newItem
                         }
-                        else -> selectedItemNavbar = newItem
                     }
-                }
-            )
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            // Imagen de fondo en la parte superior
-            Image(
-                painter = imageUCSMManiana,
-                contentDescription = "Campus UCSM",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp)
-                    .align(Alignment.TopCenter),
-                contentScale = ContentScale.Crop
-            )
-
-            // Overlay semitransparente sobre la imagen
+                )
+            }
+        ) { innerPadding ->
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp)
-                    .align(Alignment.TopCenter)
-                    .background(Color.Black.copy(alpha = 0.35f))
-            )
-
-            // Panel principal con esquinas redondeadas (desliza sobre la imagen)
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .zIndex(2f)
-                    .padding(top = 180.dp),
-                shadowElevation = 8.dp,
-                shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
-                color = Color.White
+                    .fillMaxSize()
+                    .padding(innerPadding)
             ) {
-                RefreshableContent(
-                    selectedItem = selectedItemNavbar,
-                    onRefresh = {
-                        coroutineScope.launch {
-                            meViewModel.refreshAll()
-                        }
-                    }
+                // Imagen de fondo en la parte superior
+                Image(
+                    painter = imageUCSMManiana,
+                    contentDescription = "Campus UCSM",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(250.dp)
+                        .align(Alignment.TopCenter),
+                    contentScale = ContentScale.Crop
+                )
+
+                // Overlay semitransparente sobre la imagen
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(250.dp)
+                        .align(Alignment.TopCenter)
+                        .background(Color.Black.copy(alpha = 0.35f))
+                )
+
+                // Panel principal con esquinas redondeadas (desliza sobre la imagen)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .zIndex(2f)
+                        .padding(top = 180.dp),
+                    shadowElevation = 8.dp,
+                    shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
+                    color = Color.White
                 ) {
-                    when (selectedItemNavbar) {
-                        0 -> PerfilInterface(
-                            title = "PERFIL",
-                            modifier = Modifier.fillMaxSize(),
-                            meViewModel = meViewModel
-                        )
-                        1 -> PresentationsInterface(
-                            title = "PONENCIAS",
-                            modifier = Modifier.fillMaxSize(),
-                            meViewModel = meViewModel
-                        )
-                        2 -> CommentsInterface(
-                            title = "COMENTARIOS",
-                            modifier = Modifier.fillMaxSize(),
-                            meViewModel = meViewModel
-                        )
+                    RefreshableContent(
+                        selectedItem = selectedItemNavbar,
+                        onRefresh = {
+                            coroutineScope.launch {
+                                meViewModel.refreshAll()
+                            }
+                        }
+                    ) {
+                        when (selectedItemNavbar) {
+                            0 -> PerfilInterface(
+                                title = "PERFIL",
+                                modifier = Modifier.fillMaxSize(),
+                                meViewModel = meViewModel
+                            )
+                            1 -> PresentationsInterface(
+                                title = "PONENCIAS",
+                                modifier = Modifier.fillMaxSize(),
+                                meViewModel = meViewModel
+                            )
+                            2 -> CommentsInterface(
+                                title = "COMENTARIOS",
+                                modifier = Modifier.fillMaxSize(),
+                                meViewModel = meViewModel
+                            )
+                        }
                     }
                 }
             }

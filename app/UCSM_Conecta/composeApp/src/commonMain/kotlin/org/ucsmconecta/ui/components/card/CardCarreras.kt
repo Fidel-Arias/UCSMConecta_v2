@@ -1,7 +1,6 @@
 package org.ucsmconecta.ui.components.card
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,12 +40,9 @@ fun cardCarreras(
         onClick = onclick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(115.dp)
-            .border(
-                width = 3.dp,
-                color = Color.White,
-                shape = RoundedCornerShape(10.dp)), // mismo shape que el Card
-        shape = RoundedCornerShape(10.dp)
+            .height(130.dp),
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Box(
             modifier = Modifier
@@ -55,57 +52,33 @@ fun cardCarreras(
             Image(
                 painter = careerImage,
                 contentDescription = "Imagen de $carrera",
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop, // hace que sobresalga si se pasa
             )
+            // Sin capa de color sobre la imagen: el texto blanco lleva contorno negro para que se lea
+            val outline = listOf(-1 to -1, 1 to -1, -1 to 1, 1 to 1)
+            outline.forEach { (dx, dy) ->
+                Text(
+                    text = carrera,
+                    fontSize = 22.sp,
+                    lineHeight = 28.sp,
+                    fontFamily = antonFont,
+                    color = Color.Black,
+                    modifier = Modifier
+                        .offset(x = dx.dp, y = dy.dp)
+                        .fillMaxWidth(0.72f)
+                        .padding(horizontal = 18.dp, vertical = 12.dp)
+                )
+            }
             Text(
                 text = carrera,
                 fontSize = 22.sp,
-                fontFamily = antonFont,
-                color = Color.Black,
-                modifier = Modifier
-                    .offset(x = (-1).dp, y = (-1).dp)
-                    .fillMaxWidth(0.7f)
-                    .padding(10.dp)
-            )
-            Text(
-                text = carrera,
-                fontSize = 22.sp,
-                fontFamily = antonFont,
-                color = Color.Black,
-                modifier = Modifier
-                    .offset(x = (1).dp, y = (-1).dp)
-                    .fillMaxWidth(0.7f)
-                    .padding(10.dp)
-            )
-            Text(
-                text = carrera,
-                fontSize = 22.sp,
-                fontFamily = antonFont,
-                color = Color.Black,
-                modifier = Modifier
-                    .offset(x = (-1).dp, y = (1).dp)
-                    .fillMaxWidth(0.7f)
-                    .padding(10.dp)
-            )
-            Text(
-                text = carrera,
-                fontSize = 22.sp,
-                fontFamily = antonFont,
-                color = Color.Black,
-                modifier = Modifier
-                    .offset(x = (1).dp, y = (1).dp)
-                    .fillMaxWidth(0.7f)
-                    .padding(10.dp)
-            )
-            // texto principal en blanco, centrado
-            Text(
-                text = carrera,
-                fontSize = 22.sp,
+                lineHeight = 28.sp,
                 fontFamily = antonFont,
                 color = Color.White,
                 modifier = Modifier
-                    .fillMaxWidth(0.7f)
-                    .padding(10.dp)
+                    .fillMaxWidth(0.72f)
+                    .padding(horizontal = 18.dp, vertical = 12.dp)
             )
         }
     }

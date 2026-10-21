@@ -2,6 +2,8 @@ package org.ucsmconecta.ui.components.body
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,21 +40,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import org.jetbrains.compose.resources.Font
-import org.jetbrains.compose.resources.painterResource
 import org.ucsmconecta.core.network.ApiResult
 import org.ucsmconecta.data.model.me.MeScheduleDto
 import org.ucsmconecta.data.model.me.MyAttendanceDto
 import org.ucsmconecta.ui.components.card.CardPresentations
 import org.ucsmconecta.ui.components.icons.getIconError
 import org.ucsmconecta.ui.theme.ErrorColor
+import org.ucsmconecta.ui.components.header.ScreenTitle
+import org.ucsmconecta.ui.theme.ErrorSurfaceColor
+import org.ucsmconecta.ui.theme.ErrorTextColor
+import org.ucsmconecta.ui.theme.InkColor
+import org.ucsmconecta.ui.theme.InkMutedColor
+import org.ucsmconecta.ui.theme.MistColor
+import org.ucsmconecta.ui.theme.PrimaryDarkColor
+import org.ucsmconecta.ui.theme.SecondaryColor
+import org.ucsmconecta.ui.theme.labelFontFamily
 import org.ucsmconecta.ui.theme.PrimaryColor
 import org.ucsmconecta.ui.viewmodel.MeViewModel
 import org.ucsmconecta.ui.viewmodel.RegistrationActionState
 import org.ucsmconecta.ui.viewmodel.VoteActionState
-import ucsmconecta.composeapp.generated.resources.Res
-import ucsmconecta.composeapp.generated.resources.Righteous_Regular
-import ucsmconecta.composeapp.generated.resources.ponencias_icon
 
 @Composable
 fun PresentationsInterface(
@@ -53,9 +66,11 @@ fun PresentationsInterface(
     modifier: Modifier,
     meViewModel: MeViewModel
 ) {
-    val righteousFont = FontFamily(Font(Res.font.Righteous_Regular))
+    val righteousFont = labelFontFamily()
     val scrollState = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
+    // 0 = todas las ponencias, 1 = solo mis suscripciones (inscripciones activas)
+    var selectedTab by remember { mutableIntStateOf(0) }
 
     val scheduleState by meViewModel.scheduleState.collectAsState()
     val attendancesState by meViewModel.attendancesState.collectAsState()
@@ -109,22 +124,7 @@ fun PresentationsInterface(
 
     Box(modifier = modifier.fillMaxSize()) {
         // Título fijo en la parte superior
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .background(Color.White)
-                .zIndex(2f),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = title,
-                fontSize = 24.sp,
-                color = Color.Black,
-                textAlign = TextAlign.Center,
-                fontFamily = righteousFont
-            )
-        }
+        ScreenTitle(title = title, modifier = Modifier.zIndex(2f))
 
         // Contenido scrollable
         Column(
@@ -132,7 +132,7 @@ fun PresentationsInterface(
                 .verticalScroll(scrollState)
                 .background(color = Color.White)
                 .fillMaxSize()
-                .padding(top = 56.dp, bottom = 10.dp)
+                .padding(top = 60.dp, bottom = 16.dp)
                 .zIndex(1f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -164,26 +164,64 @@ fun PresentationsInterface(
                                 text = "Sin Ponencia actualmente",
                                 fontSize = 16.sp,
                                 fontFamily = righteousFont,
-                                color = Color.Gray,
+                                color = InkMutedColor,
                                 textAlign = TextAlign.Center
                             )
                         }
                     } else {
-                        schedule.days.forEach { day ->
-                            // Encabezado del día
+                        val isActiveReg: (String?) -> Boolean = { it == "ACTIVE" }
+                        val subscriptionsCount = schedule.days.sumOf { day ->
+                            day.blocks.sumOf { block ->
+                                block.sessions.count { isActiveReg(it.myRegistration?.status) }
+                            }
+                        }
+                        val onlyMine = selectedTab == 1
+
+                        SubscriptionTabs(
+                            selectedTab = selectedTab,
+                            subscriptionsCount = subscriptionsCount,
+                            labelFont = righteousFont,
+                            onSelect = { selectedTab = it }
+                        )
+
+                        if (onlyMine && subscriptionsCount == 0) {
                             Text(
-                                text = "📅 ${day.date}",
-                                fontSize = 16.sp,
-                                fontFamily = righteousFont,
-                                color = PrimaryColor,
+                                text = "Aún no te has inscrito a ninguna ponencia.\nInscríbete desde la pestaña Ponencias.",
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
+                                color = InkMutedColor,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 32.dp, vertical = 40.dp)
+                            )
+                        }
+
+                        schedule.days.forEach { day ->
+                            if (onlyMine && day.blocks.none { b -> b.sessions.any { isActiveReg(it.myRegistration?.status) } }) {
+                                return@forEach
+                            }
+                            // Encabezado del día
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                            )
+                                    .padding(horizontal = 14.dp)
+                                    .padding(top = 14.dp, bottom = 6.dp)
+                            ) {
+                                Text(
+                                    text = "📅 ${day.date}",
+                                    fontSize = 15.sp,
+                                    fontFamily = righteousFont,
+                                    color = InkColor,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(SecondaryColor)
+                                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                                )
+                            }
 
                             day.blocks.forEach { block ->
                                 // Sesiones del bloque
                                 block.sessions.forEach { session ->
+                                    if (onlyMine && !isActiveReg(session.myRegistration?.status)) return@forEach
                                     val ponentes = session.speakers
                                         .joinToString(", ") { it.fullName }
                                         .ifEmpty { "Sin ponente asignado" }
@@ -207,7 +245,7 @@ fun PresentationsInterface(
                                         startHour = block.startTime,
                                         endHour = block.endTime,
                                         date = day.date,
-                                        font = FontFamily(Font(Res.font.Righteous_Regular)),
+                                        font = righteousFont,
                                         // Aforo
                                         registeredCount = session.registeredCount,
                                         capacity = session.location.capacity,
@@ -244,20 +282,25 @@ fun PresentationsInterface(
                 is ApiResult.Error -> {
                     Spacer(modifier = Modifier.height(48.dp))
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(ErrorSurfaceColor)
+                            .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
                             imageVector = getIconError(),
                             contentDescription = "Error",
                             tint = ErrorColor,
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.size(44.dp)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Error al cargar el cronograma", color = ErrorColor)
+                        Text("Error al cargar el cronograma", color = ErrorTextColor, fontFamily = righteousFont, fontSize = 16.sp)
                         Text(
                             text = state.exception.message ?: "Error al cargar el cronograma",
-                            color = Color.Gray,
+                            color = InkMutedColor,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
@@ -276,10 +319,72 @@ fun PresentationsInterface(
         ) { data ->
             Snackbar(
                 snackbarData = data,
-                containerColor = Color(0xFF323232),
+                containerColor = InkColor,
                 contentColor = Color.White,
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
             )
+        }
+    }
+}
+
+/** Selector de subsección: todas las ponencias o solo aquellas a las que el participante se inscribió. */
+@Composable
+private fun SubscriptionTabs(
+    selectedTab: Int,
+    subscriptionsCount: Int,
+    labelFont: FontFamily,
+    onSelect: (Int) -> Unit
+) {
+    val tabs = listOf("Ponencias", "Mis suscripciones")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(50))
+            .background(MistColor)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        tabs.forEachIndexed { index, label ->
+            val selected = selectedTab == index
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (selected) PrimaryColor else Color.Transparent)
+                    .selectable(
+                        selected = selected,
+                        role = Role.Tab,
+                        onClick = { onSelect(index) }
+                    )
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = label,
+                    fontSize = 14.sp,
+                    fontFamily = labelFont,
+                    color = if (selected) InkColor else InkMutedColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (index == 1) {
+                    Text(
+                        text = subscriptionsCount.toString(),
+                        fontSize = 12.sp,
+                        fontFamily = labelFont,
+                        color = if (selected) PrimaryDarkColor else InkColor,
+                        modifier = Modifier
+                            .padding(start = 6.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (selected) Color.White else SecondaryColor)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
         }
     }
 }
