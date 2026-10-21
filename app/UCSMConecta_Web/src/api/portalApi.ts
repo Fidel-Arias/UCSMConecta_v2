@@ -61,11 +61,6 @@ export const portalApi = {
       try {
         await apiClient.get('/logout');
       } catch (__) {}
-    } finally {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('ucsm_access_token');
-        sessionStorage.removeItem('ucsm_access_token');
-      }
     }
   },
 

@@ -25,25 +25,13 @@ export const apiClient = axios.create({
   withCredentials: true,
 });
 
-// Request Interceptor: Attach JWT Bearer Token if present
-apiClient.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('ucsm_access_token') || sessionStorage.getItem('ucsm_access_token');
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+// La autenticación viaja en cookie HttpOnly (withCredentials: true); no se almacenan tokens en JS.
 
 // Response Interceptor: Handle global 401 Unauthorized errors
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('ucsm_access_token');
-      sessionStorage.removeItem('ucsm_access_token');
       if (window.location.pathname !== '/login') {
         window.location.href = '/login';
       }
