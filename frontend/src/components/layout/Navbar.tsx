@@ -4,16 +4,21 @@ import { useAuthStore } from '../../store/useAuthStore';
 
 interface NavbarProps {
   onToggleSidebar: () => void;
+  sidebarOpen?: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
+export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar, sidebarOpen = false }) => {
   const { user } = useAuthStore();
 
   return (
     <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 md:px-6 flex items-center justify-between sticky top-0 z-30">
       <div className="flex items-center gap-3">
         <button
+          type="button"
           onClick={onToggleSidebar}
+          aria-label={sidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-expanded={sidebarOpen}
+          aria-controls="sidebar-navigation"
           className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg md:hidden"
         >
           <Menu className="w-5 h-5" />
