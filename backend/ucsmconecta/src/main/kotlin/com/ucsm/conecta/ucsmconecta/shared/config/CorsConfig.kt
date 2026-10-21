@@ -15,10 +15,12 @@ class CorsConfig {
 
         // Permitir patrones de origen dinámicos para ngrok, localhost y mobile emulators
         config.allowedOriginPatterns = listOf(
-            "https://ucsmconecta.org.pe",
-	    "https://student.ucsmconecta.org.pe",
-	    "http://localhost:*",
+            "http://localhost:*",
             "http://127.0.0.1:*",
+            "http://10.0.2.2:*",
+            "https://*.ngrok-free.app",
+            "https://*.ngrok.io",
+            "*"
         )
 
         config.allowedMethods = listOf(
@@ -35,6 +37,7 @@ class CorsConfig {
             "Accept",
             "Content-Type",
             "X-XSRF-TOKEN",
+            "ngrok-skip-browser-warning",
             "X-Requested-With"
         )
 
