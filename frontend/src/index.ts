@@ -38,7 +38,9 @@ const server = serve({
     "/js/*": proxyToBackend,
     "/images/*": proxyToBackend,
     "/fonts/*": proxyToBackend,
-    "/favicon.ico": proxyToBackend,
+    "/favicon.ico": () => new Response(Bun.file(`${process.cwd()}/src/ic_app.png`), {
+      headers: { "Content-Type": "image/png" },
+    }),
 
     // Rutas del Frontend React (SPA Fallback)
     "/*": index,

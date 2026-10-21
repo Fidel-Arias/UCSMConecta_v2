@@ -16,6 +16,7 @@ import {
   LogOut 
 } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
+import icAppLogo from '../../ic_app.png';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -72,8 +73,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen }) => {
     >
       {/* Sidebar Header / Brand */}
       <div className="h-16 flex items-center px-6 border-b border-slate-800 gap-3">
-        <div className="w-8 h-8 rounded-lg bg-[#3EC4AB] text-slate-950 font-bold flex items-center justify-center text-sm shadow-md">
-          UC
+        <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center shadow-md shrink-0 border border-white/10">
+          <img src={icAppLogo} alt="UCSMConecta Logo" className="w-full h-full object-cover" />
         </div>
         <div className="flex flex-col">
           <span className="font-bold text-sm tracking-tight">UCSMConecta</span>
