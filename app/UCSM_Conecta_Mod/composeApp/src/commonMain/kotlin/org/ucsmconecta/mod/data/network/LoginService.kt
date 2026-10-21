@@ -8,6 +8,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import org.ucsmconecta.mod.core.BuildConfig
 import org.ucsmconecta.mod.data.errors.ErrorResponse
 import org.ucsmconecta.mod.data.model.login.LoginRequest
 import org.ucsmconecta.mod.data.model.login.LoginResponse
@@ -15,7 +16,7 @@ import org.ucsmconecta.mod.data.model.login.LoginResponse
 class LoginService(
     private val client: HttpClient
 ) {
-    private val BASE_URL = "https://4071-38-10-106-83.ngrok-free.app"
+    private val BASE_URL = BuildConfig.BASE_URL.trimEnd('/')
     suspend fun fetchLoginPost(request: LoginRequest): Result<LoginResponse> {
         return try {
             val responseText = client.post("$BASE_URL/api/auth/login") {
