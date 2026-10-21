@@ -338,7 +338,10 @@ class ParticipantTypeService(
                 participantType.createdAt,
 
             updatedAt =
-                participantType.updatedAt
+                participantType.updatedAt,
+
+            id =
+                participantType.id
         )
     }
 }
