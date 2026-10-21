@@ -27,14 +27,8 @@ class ApiClient {
   }
 
   private getAuthHeaders(extraHeaders: Record<string, string> = {}): Record<string, string> {
-    const headers: Record<string, string> = { ...extraHeaders };
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('ucsm_access_token') || sessionStorage.getItem('ucsm_access_token');
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-    }
-    return headers;
+    // La autenticación viaja en cookie HttpOnly (credentials: 'include'); no se manejan tokens en JS
+    return { ...extraHeaders };
   }
 
   private async handleResponse<T>(res: Response): Promise<T> {
@@ -46,10 +40,6 @@ class ApiClient {
     }
 
     if (res.status === 401) {
-      if (typeof window !== 'undefined') {
-        localStorage.removeItem('ucsm_access_token');
-        sessionStorage.removeItem('ucsm_access_token');
-      }
       if (this.onUnauthorizedCallback) {
         this.onUnauthorizedCallback();
       }
