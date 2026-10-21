@@ -1653,4 +1653,4 @@ VALUES
 (2, '0198f6b4-7c01-7000-8000-000000000011', 'STUDENT_NATIONAL', 'Estudiante Nacional', true),
 (3, '0198f6b4-7c01-7000-8000-000000000012', 'STUDENT_INT_PRIVATE', 'Estudiantes internacionales Universidad Privada', true),
 (4, '0198f6b4-7c01-7000-8000-000000000013', 'STUDENT_INT_NATIONAL', 'Estudiantes internacionales Universidad Nacional', true),
-(5, '0198f6b4-7c01-7000-8000-000000000014', 'PROFESSIONAL_INT', 'Profesionales Internacionales', true),
+(5, '0198f6b4-7c01-7000-8000-000000000014', 'PROFESSIONAL_INT', 'Profesionales Internacionales', true);
