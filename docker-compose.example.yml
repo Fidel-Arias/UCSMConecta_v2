@@ -56,6 +56,30 @@ services:
       timeout: 5s
       retries: 5
 
+  # Portal Web Participantes (React 19 + Bun - Suplencia iOS)
+  ucsmconecta_web:
+    build:
+      context: ./app/UCSMConecta_Web
+      dockerfile: Dockerfile
+    image: ucsmconecta_web:latest
+    container_name: ucsmconecta_web
+    ports:
+      - "${WEB_PORT:-3001}:3001"
+    environment:
+      PORT: 3001
+      BACKEND_URL: http://ucsmconecta_app:${SERVER_PORT:-7550}
+      NODE_ENV: production
+    restart: always
+    networks:
+      - ucsmconecta_net
+    depends_on:
+      - ucsmconecta_app
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3001 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # Backend Spring Boot (Kotlin + JDK 21)
   ucsmconecta_app:
     build:

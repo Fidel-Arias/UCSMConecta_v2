@@ -25,7 +25,7 @@ async function proxyToBackend(req: Request): Promise<Response> {
 
   headers.set("x-forwarded-host", url.host);
   headers.set("x-forwarded-proto", url.protocol.replace(":", ""));
-  headers.set("x-forwarded-port", url.port || "3000");
+  headers.set("x-forwarded-port", url.port || "3550");
   headers.set("x-forwarded-for", "127.0.0.1");
 
   const body = req.method !== "GET" && req.method !== "HEAD" ? await req.blob() : undefined;
@@ -69,7 +69,10 @@ async function proxyToBackend(req: Request): Promise<Response> {
   });
 }
 
+const port = Number(process.env.PORT) || 3550;
+
 const server = serve({
+  port,
   routes: {
     "/api/*": async (req) => {
       return proxyToBackend(req);
@@ -109,4 +112,4 @@ const server = serve({
   },
 });
 
-console.log(`🚀 UCSMConecta_Mod_Web running at ${server.url} (Backend proxy -> ${BACKEND_URL})`);
+console.log(`🚀 UCSMConecta_Web running at ${server.url} (Backend proxy -> ${BACKEND_URL})`);
