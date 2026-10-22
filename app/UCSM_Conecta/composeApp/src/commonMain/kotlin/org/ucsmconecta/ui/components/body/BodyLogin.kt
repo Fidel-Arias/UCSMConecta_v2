@@ -60,7 +60,7 @@ import org.ucsmconecta.ui.theme.SecondaryColor
 import org.ucsmconecta.ui.viewmodel.LoginViewModel
 import ucsmconecta.composeapp.generated.resources.ReadexProBold
 import ucsmconecta.composeapp.generated.resources.Res
-import ucsmconecta.composeapp.generated.resources.logoJinis2025
+import ucsmconecta.composeapp.generated.resources.logoJinis2026
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -80,9 +80,9 @@ fun BodyLogin(onLoginSuccess: () -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
 
         SubtitleBody(
-            subtitle = "XXXII Jornada Internacional de Ingeniería de Sistemas",
+            subtitle = "XXXIII Jornada Internacional de Ingeniería de Sistemas",
             fontFamily = READEX_PRO_BOLD,
-            fontSize = 16.sp
+            fontSize = 18.sp
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -95,7 +95,7 @@ fun BodyLogin(onLoginSuccess: () -> Unit) {
 
 @Composable
 fun HeaderBodyLogin() {
-    val logoJinis = painterResource(Res.drawable.logoJinis2025)
+    val logoJinis = painterResource(Res.drawable.logoJinis2026)
     Box(
         modifier = Modifier
             .height(160.dp)
@@ -299,12 +299,13 @@ fun InstitutionalLoginButton(
         ) {
             Icon(
                 imageVector = getIconKey(),
-                contentDescription = null
+                contentDescription = null,
+                tint = Color.White,
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = text,
-                color = InkColor,
+                color = Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )

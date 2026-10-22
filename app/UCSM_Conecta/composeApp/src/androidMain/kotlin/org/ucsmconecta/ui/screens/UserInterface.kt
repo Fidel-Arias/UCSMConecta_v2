@@ -2,9 +2,9 @@ package org.ucsmconecta.ui.screens
 
 import android.app.Activity
 import android.content.Intent
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,30 +23,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.painterResource
 import org.ucsmconecta.activities.LoginActivity
 import org.ucsmconecta.ui.components.body.CommentsInterface
 import org.ucsmconecta.ui.components.body.PerfilInterface
 import org.ucsmconecta.ui.components.body.PresentationsInterface
+import org.ucsmconecta.ui.components.header.CampusHeader
+import org.ucsmconecta.ui.components.header.campusHeaderPanelTop
 import org.ucsmconecta.ui.components.navbar.Navbar
 import org.ucsmconecta.ui.theme.UcsmTheme
 import org.ucsmconecta.ui.components.refresh.RefreshableContent
 import org.ucsmconecta.di.AppModule
 import org.ucsmconecta.core.errors.UnauthorizedException
 import org.ucsmconecta.core.security.TokenStorage
-import ucsmconecta.composeapp.generated.resources.Res
-import ucsmconecta.composeapp.generated.resources.campusUcsmManiana
 
 // Falso positivo de lint: su analizador usa Kotlin 2.0 y no resuelve los tipos de este proyecto (Kotlin 2.2)
 @Suppress("RememberReturnType")
 @Composable
 actual fun InterfazUserApp(tokenStorage: TokenStorage) {
-    val imageUCSMManiana = painterResource(Res.drawable.campusUcsmManiana)
     var selectedItemNavbar by remember { mutableStateOf(0) }
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -92,6 +89,7 @@ actual fun InterfazUserApp(tokenStorage: TokenStorage) {
 
     UcsmTheme {
         Scaffold(
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 Navbar(
                     selectedItem = selectedItemNavbar,
@@ -112,32 +110,14 @@ actual fun InterfazUserApp(tokenStorage: TokenStorage) {
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                // Imagen de fondo en la parte superior
-                Image(
-                    painter = imageUCSMManiana,
-                    contentDescription = "Campus UCSM",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(250.dp)
-                        .align(Alignment.TopCenter),
-                    contentScale = ContentScale.Crop
-                )
-
-                // Overlay semitransparente sobre la imagen
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(250.dp)
-                        .align(Alignment.TopCenter)
-                        .background(Color.Black.copy(alpha = 0.35f))
-                )
+                CampusHeader(Modifier.align(Alignment.TopCenter))
 
                 // Panel principal con esquinas redondeadas (desliza sobre la imagen)
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .zIndex(2f)
-                        .padding(top = 180.dp),
+                        .padding(top = campusHeaderPanelTop()),
                     shadowElevation = 8.dp,
                     shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
                     color = Color.White

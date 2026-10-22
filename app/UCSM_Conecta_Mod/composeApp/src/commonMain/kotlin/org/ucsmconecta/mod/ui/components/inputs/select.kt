@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import org.ucsmconecta.mod.ui.components.icons.getIconArrowDropDown
 import org.ucsmconecta.mod.ui.components.icons.getIconArrowDropUp
-import org.ucsmconecta.mod.ui.theme.SoftGray
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

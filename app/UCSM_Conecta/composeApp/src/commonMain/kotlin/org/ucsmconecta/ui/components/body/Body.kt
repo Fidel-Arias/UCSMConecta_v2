@@ -72,7 +72,7 @@ fun HeaderBody() {
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "UcsmConecta",
+                    text = "UCSMConecta",
                     fontSize = 26.sp,
                     color = Color.White,
                     fontFamily = alfaSlabOne
@@ -84,7 +84,7 @@ fun HeaderBody() {
                         .background(color = Color.White)
                 )
                 Text(
-                    text = "Control de Asistencia",
+                    text = "Gestión de Congresos",
                     fontSize = 16.sp,
                     color = Color.White,
                     fontFamily = alfaSlabOne
