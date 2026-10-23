@@ -92,7 +92,17 @@ class MeViewModel(
             val updatedBlocks = day.blocks.map { block ->
                 val updatedSessions = block.sessions.map { session ->
                     if (session.code.equals(event.sessionCode, ignoreCase = true)) {
-                        session.copy(registeredCount = event.registeredCount)
+                        // Si la inscripción del participante actual coincide con la que fue cancelada en el panel,
+                        // la desvinculamos inmediatamente para que el botón vuelva a "+ Inscribirme a esta ponencia"
+                        val isMyRegCancelled = event.registrationCode != null &&
+                                session.myRegistration?.code.equals(event.registrationCode, ignoreCase = true)
+
+                        val updatedMyRegistration = if (isMyRegCancelled) null else session.myRegistration
+
+                        session.copy(
+                            registeredCount = event.registeredCount,
+                            myRegistration = updatedMyRegistration
+                        )
                     } else {
                         session
                     }

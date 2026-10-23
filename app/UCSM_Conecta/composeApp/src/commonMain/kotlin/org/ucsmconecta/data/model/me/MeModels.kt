@@ -230,6 +230,9 @@ data class PresentationRegistrationSocketEventDto(
     val sessionCode: String,
     val registeredCount: Int,
     val capacity: Int? = null,
+    val registrationCode: String? = null,
+    val attendanceCode: String? = null,
+    val attendedAt: String? = null,
     val occurredAt: String? = null
 )
 
