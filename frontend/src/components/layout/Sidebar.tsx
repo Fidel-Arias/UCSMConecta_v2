@@ -13,6 +13,7 @@ import {
   ShieldCheck, 
   UserCheck,
   BarChart3,
+  MessageSquare,
   LogOut,
   X
 } from 'lucide-react';
@@ -76,6 +77,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     { label: 'Participantes', path: '/participants', icon: Users },
     { label: 'Ponencias & Salas', path: '/sessions', icon: Presentation },
     { label: 'Asistencia & QRs', path: '/attendance', icon: CheckCircle2 },
+    { label: 'Comentarios', path: '/comments', icon: MessageSquare },
     { label: 'Reportes', path: '/reports', icon: BarChart3 },
     { label: 'Importación Masiva', path: '/participants/import', icon: FileSpreadsheet },
     { label: 'Auditoría', path: '/audit', icon: ShieldCheck },

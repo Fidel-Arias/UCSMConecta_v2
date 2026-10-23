@@ -25,3 +25,6 @@ bun.log*
 # Temporary files
 tmp/
 temp/
+
+# CLAUDE
+CLAUDE.md
