@@ -238,7 +238,8 @@ class PresentationRegistrationService(
                 congressCode = congressCode,
                 sessionCode = registration.presentationSession.code,
                 registeredCount = updatedCount,
-                capacity = registration.presentationSession.location.capacity
+                capacity = registration.presentationSession.location.capacity,
+                registrationCode = saved.code
             )
         )
 
