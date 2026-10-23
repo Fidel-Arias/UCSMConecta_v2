@@ -29,6 +29,8 @@ import java.time.Instant
 import java.util.UUID
 
 import com.ucsm.conecta.ucsmconecta.attendance.infraestructure.persistence.AttendanceJpaRepository
+import com.ucsm.conecta.ucsmconecta.attendance.domain.AttendanceStatus
+import com.ucsm.conecta.ucsmconecta.presentationregistration.api.dto.SessionParticipantRegistrationResponse
 import com.ucsm.conecta.ucsmconecta.presentationregistration.application.event.PresentationRegistrationChangedEvent
 import org.springframework.context.ApplicationEventPublisher
 
@@ -151,7 +153,8 @@ class PresentationRegistrationService(
                 congressCode = congressCode,
                 sessionCode = session.code,
                 registeredCount = updatedCount,
-                capacity = session.location.capacity
+                capacity = session.location.capacity,
+                registrationCode = saved.code
             )
         )
 
@@ -858,5 +861,154 @@ class PresentationRegistrationService(
                                 )
                     )
         )
+    }
+
+    @Transactional(readOnly = true)
+    fun searchBySession(
+        congressCode: UUID,
+        sessionCode: UUID,
+        status: PresentationRegistrationStatus?,
+        search: String?,
+        page: Int,
+        size: Int
+    ): PageResponse<SessionParticipantRegistrationResponse> {
+        sessionRepository.findByCodeAndCongressCodeWithDetails(
+            sessionCode = sessionCode,
+            congressCode = congressCode
+        ) ?: throw ResourceNotFoundException(
+            errorCode = "PRESENTATION_SESSION_NOT_FOUND",
+            message = "Sesión no encontrada en el congreso"
+        )
+
+        val pageable = PageRequest.of(page, size)
+        val pageResult = registrationRepository.findBySessionCodeAndCongressCode(
+            sessionCode = sessionCode,
+            congressCode = congressCode,
+            status = status,
+            search = search?.trim()?.ifBlank { null },
+            pageable = pageable
+        )
+
+        val content = pageResult.content.map { pr ->
+            val regId = requireNotNull(pr.id)
+            val attendance = attendanceRepository.findByPresentationRegistrationId(regId)
+            val hasAttended = attendance != null && attendance.status == AttendanceStatus.PRESENT
+            val attendanceTime = if (hasAttended) attendance?.attendedAt else null
+            val canCancel = !hasAttended && pr.status == PresentationRegistrationStatus.ACTIVE
+
+            val pc = pr.participantCongress
+            val participant = pc.participant
+            val person = participant.person
+
+            val fullName = listOfNotNull(
+                person.names,
+                person.paternalSurname,
+                person.maternalSurname
+            ).joinToString(" ")
+
+            SessionParticipantRegistrationResponse(
+                code = pr.code,
+                status = pr.status,
+                registeredAt = pr.registeredAt,
+                cancelledAt = pr.cancelledAt,
+                cancellationReason = pr.cancellationReason,
+                cancellationSource = pr.cancellationSource,
+                hasAttended = hasAttended,
+                attendanceTime = attendanceTime,
+                canCancel = canCancel,
+                participant = SessionParticipantRegistrationResponse.ParticipantSummary(
+                    participantCongressCode = pc.code,
+                    participantCode = participant.code,
+                    personCode = person.code,
+                    documentNumber = person.documentNumber,
+                    fullName = fullName,
+                    email = person.email,
+                    participantTypeName = participant.participantType.description,
+                    professionalSchoolName = participant.professionalSchool?.name
+                )
+            )
+        }
+
+        return PageResponse(
+            content = content,
+            page = pageResult.number,
+            size = pageResult.size,
+            totalElements = pageResult.totalElements,
+            totalPages = pageResult.totalPages,
+            first = pageResult.isFirst,
+            last = pageResult.isLast
+        )
+    }
+
+    @Transactional
+    fun cancelFromSession(
+        congressCode: UUID,
+        sessionCode: UUID,
+        registrationCode: UUID,
+        request: CancelPresentationRegistrationRequest,
+        authentication: Authentication
+    ): PresentationRegistrationResponse {
+        val session = sessionRepository.findByCodeAndCongressCodeWithDetails(
+            sessionCode = sessionCode,
+            congressCode = congressCode
+        ) ?: throw ResourceNotFoundException(
+            errorCode = "PRESENTATION_SESSION_NOT_FOUND",
+            message = "Sesión no encontrada en el congreso"
+        )
+
+        val registration = registrationRepository.findByCodeAndCongressCodeForUpdate(
+            registrationCode = registrationCode,
+            congressCode = congressCode
+        ) ?: throw ResourceNotFoundException(
+            errorCode = "PRESENTATION_REGISTRATION_NOT_FOUND",
+            message = "Inscripción no encontrada en el congreso"
+        )
+
+        if (registration.presentationSession.code != sessionCode) {
+            throw ConflictException(
+                errorCode = "REGISTRATION_SESSION_MISMATCH",
+                message = "La inscripción no corresponde a la sesión indicada"
+            )
+        }
+
+        if (registration.status == PresentationRegistrationStatus.CANCELLED) {
+            throw ConflictException(
+                errorCode = "PRESENTATION_REGISTRATION_ALREADY_CANCELLED",
+                message = "La inscripción ya se encuentra cancelada"
+            )
+        }
+
+        val regId = requireNotNull(registration.id)
+        val attendance = attendanceRepository.findByPresentationRegistrationId(regId)
+        if (attendance != null && attendance.status == AttendanceStatus.PRESENT) {
+            throw BusinessRuleException(
+                errorCode = "ATTENDANCE_ALREADY_REGISTERED",
+                message = "No se puede cancelar la inscripción porque el participante ya registró su asistencia"
+            )
+        }
+
+        cancelRegistration(
+            registration = registration,
+            reason = normalizeOptionalText(request.reason),
+            cancellationSource = CancellationSource.USER,
+            cancelledByUserId = getCurrentInternalUserId(authentication)
+        )
+
+        val saved = registrationRepository.saveAndFlush(registration)
+
+        val sessionId = requireNotNull(registration.presentationSession.id)
+        val updatedCount = registrationRepository.countActiveByPresentationSessionId(sessionId).toInt()
+        eventPublisher.publishEvent(
+            PresentationRegistrationChangedEvent(
+                type = "REGISTRATION_CHANGED",
+                congressCode = congressCode,
+                sessionCode = session.code,
+                registeredCount = updatedCount,
+                capacity = session.location.capacity,
+                registrationCode = saved.code
+            )
+        )
+
+        return toResponse(saved)
     }
 }
