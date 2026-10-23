@@ -16,6 +16,7 @@ import { AuditPage } from '../features/audit/pages/AuditPage';
 import { LocationsPage } from '../features/locations/pages/LocationsPage';
 import { AdminsPage } from '../features/admins/pages/AdminsPage';
 import { ReportsPage } from '../features/reports/pages/ReportsPage';
+import { CommentsPage } from '../features/comments/pages/CommentsPage';
 
 export const AppRoutes: React.FC = () => {
   const { initAuth } = useAuthStore();
@@ -49,6 +50,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="participants/import" element={<BulkImportPage />} />
           <Route path="sessions" element={<SessionsPage />} />
           <Route path="attendance" element={<AttendancePage />} />
+          <Route path="comments" element={<RequireAuth allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CommentsPage /></RequireAuth>} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="audit" element={<AuditPage />} />
           <Route path="admins" element={<RequireAuth allowedRoles={['SUPER_ADMIN']}><AdminsPage /></RequireAuth>} />
