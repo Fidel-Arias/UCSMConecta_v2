@@ -14,11 +14,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.painterResource
 import ucsmconectamod.composeapp.generated.resources.Res
-import ucsmconectamod.composeapp.generated.resources.logoJinis2025
+import ucsmconectamod.composeapp.generated.resources.logoJinis2026
 
 @Composable
 fun HeaderBodyLogin() {
-    val logoJinis = painterResource(Res.drawable.logoJinis2025)
+    val logoJinis = painterResource(Res.drawable.logoJinis2026)
     Box(
         modifier = Modifier
             .height(164.dp)

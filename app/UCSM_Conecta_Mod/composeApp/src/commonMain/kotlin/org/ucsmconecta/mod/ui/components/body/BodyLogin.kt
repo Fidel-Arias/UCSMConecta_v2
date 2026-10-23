@@ -75,9 +75,9 @@ fun BodyLogin(onLoginSuccess: () -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "XXXI Jornada Internacional de Ingeniería de Sistemas",
+            text = "XXXIII Jornada Internacional de Ingeniería de Sistemas",
             fontFamily = READEX_PRO_BOLD,
-            fontSize = 16.sp,
+            fontSize = 18.sp,
             color = Color.White.copy(alpha = 0.9f),
             textAlign = TextAlign.Center,
             lineHeight = 22.sp,
