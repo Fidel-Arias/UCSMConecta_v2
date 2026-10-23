@@ -20,6 +20,9 @@ class PresentationRegistrationWebSocketListener(
             sessionCode = event.sessionCode,
             registeredCount = event.registeredCount,
             capacity = event.capacity,
+            registrationCode = event.registrationCode,
+            attendanceCode = event.attendanceCode,
+            attendedAt = event.attendedAt,
             occurredAt = Instant.now()
         )
         messagingTemplate.convertAndSend(destination, message)

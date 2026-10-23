@@ -213,4 +213,62 @@ interface PresentationRegistrationJpaRepository :
         @Param("sessionCode")
         sessionCode: UUID
     ): Long
+
+    @Query(
+        value = """
+        SELECT pr
+        FROM PresentationRegistrationJpaEntity pr
+        JOIN FETCH pr.participantCongress pc
+        JOIN FETCH pc.participant participant
+        JOIN FETCH participant.person person
+        JOIN FETCH participant.participantType pt
+        JOIN FETCH pc.congress congress
+        LEFT JOIN FETCH participant.professionalSchool ps
+        JOIN FETCH pr.presentationSession session
+        WHERE session.code = :sessionCode
+          AND congress.code = :congressCode
+          AND (:status IS NULL OR pr.status = :status)
+          AND (
+            :search IS NULL OR :search = ''
+            OR LOWER(person.names) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(person.paternalSurname) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(person.maternalSurname) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(person.documentNumber) LIKE LOWER(CONCAT('%', :search, '%'))
+          )
+        ORDER BY pr.registeredAt DESC
+        """,
+        countQuery = """
+        SELECT COUNT(pr)
+        FROM PresentationRegistrationJpaEntity pr
+        JOIN pr.participantCongress pc
+        JOIN pc.participant participant
+        JOIN participant.person person
+        JOIN pr.presentationSession session
+        WHERE session.code = :sessionCode
+          AND pc.congress.code = :congressCode
+          AND (:status IS NULL OR pr.status = :status)
+          AND (
+            :search IS NULL OR :search = ''
+            OR LOWER(person.names) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(person.paternalSurname) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(person.maternalSurname) LIKE LOWER(CONCAT('%', :search, '%'))
+            OR LOWER(person.documentNumber) LIKE LOWER(CONCAT('%', :search, '%'))
+          )
+        """
+    )
+    fun findBySessionCodeAndCongressCode(
+        @Param("sessionCode")
+        sessionCode: UUID,
+
+        @Param("congressCode")
+        congressCode: UUID,
+
+        @Param("status")
+        status: PresentationRegistrationStatus?,
+
+        @Param("search")
+        search: String?,
+
+        pageable: Pageable
+    ): Page<PresentationRegistrationJpaEntity>
 }

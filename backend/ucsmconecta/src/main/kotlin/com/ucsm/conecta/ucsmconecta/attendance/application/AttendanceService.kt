@@ -8,6 +8,7 @@ import com.ucsm.conecta.ucsmconecta.attendance.domain.AttendanceStatus
 import com.ucsm.conecta.ucsmconecta.attendance.infraestructure.persistence.AttendanceJpaEntity
 import com.ucsm.conecta.ucsmconecta.attendance.infraestructure.persistence.AttendanceJpaRepository
 import com.ucsm.conecta.ucsmconecta.identity.user.infraestructure.persistence.UserAccountJpaRepository
+import com.ucsm.conecta.ucsmconecta.presentationregistration.application.event.PresentationRegistrationChangedEvent
 import com.ucsm.conecta.ucsmconecta.presentationregistration.domain.PresentationRegistrationStatus
 import com.ucsm.conecta.ucsmconecta.presentationregistration.infraestructure.persistence.PresentationRegistrationJpaRepository
 import com.ucsm.conecta.ucsmconecta.shared.api.PageResponse
@@ -16,6 +17,7 @@ import com.ucsm.conecta.ucsmconecta.shared.exception.ConflictException
 import com.ucsm.conecta.ucsmconecta.shared.exception.ResourceNotFoundException
 import com.ucsm.conecta.ucsmconecta.shared.security.authorization.AuthenticatedUserResolver
 import com.ucsm.conecta.ucsmconecta.shared.util.UuidV7Generator
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
 import org.springframework.security.core.Authentication
@@ -40,7 +42,10 @@ class AttendanceService(
     AuthenticatedUserResolver,
 
     private val uuidV7Generator:
-    UuidV7Generator
+    UuidV7Generator,
+
+    private val applicationEventPublisher:
+    ApplicationEventPublisher
 ) {
 
     @Transactional
@@ -157,10 +162,39 @@ class AttendanceService(
         attendance.registeredByUserId =
             currentUserId
 
-        return toResponse(
+        val savedAttendance =
             attendanceRepository.save(
                 attendance
             )
+
+        val session =
+            registration.presentationSession
+
+        val sessionCode =
+            requireNotNull(
+                session.code
+            )
+
+        val activeCount =
+            registrationRepository
+                .countActiveByPresentationSessionCode(sessionCode)
+                .toInt()
+
+        applicationEventPublisher.publishEvent(
+            PresentationRegistrationChangedEvent(
+                type = "ATTENDANCE_RECORDED",
+                congressCode = congressCode,
+                sessionCode = sessionCode,
+                registeredCount = activeCount,
+                capacity = session.location.capacity,
+                registrationCode = registration.code,
+                attendanceCode = savedAttendance.code,
+                attendedAt = savedAttendance.attendedAt
+            )
+        )
+
+        return toResponse(
+            savedAttendance
         )
     }
 
@@ -221,10 +255,42 @@ class AttendanceService(
                 authentication
             )
 
-        return toResponse(
+        val saved =
             attendanceRepository.save(
                 attendance
             )
+
+        val registration =
+            attendance.presentationRegistration
+
+        val session =
+            registration.presentationSession
+
+        val sessionCode =
+            requireNotNull(
+                session.code
+            )
+
+        val activeCount =
+            registrationRepository
+                .countActiveByPresentationSessionCode(sessionCode)
+                .toInt()
+
+        applicationEventPublisher.publishEvent(
+            PresentationRegistrationChangedEvent(
+                type = "ATTENDANCE_CANCELLED",
+                congressCode = congressCode,
+                sessionCode = sessionCode,
+                registeredCount = activeCount,
+                capacity = session.location.capacity,
+                registrationCode = registration.code,
+                attendanceCode = saved.code,
+                attendedAt = null
+            )
+        )
+
+        return toResponse(
+            saved
         )
     }
 
