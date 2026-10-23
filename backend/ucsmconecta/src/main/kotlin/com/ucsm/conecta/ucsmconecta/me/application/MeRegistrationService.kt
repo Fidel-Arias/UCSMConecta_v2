@@ -181,7 +181,8 @@ class MeRegistrationService(
                 congressCode = congressCode,
                 sessionCode = session.code,
                 registeredCount = updatedCount,
-                capacity = session.location.capacity
+                capacity = session.location.capacity,
+                registrationCode = saved.code
             )
         )
 
@@ -479,7 +480,8 @@ class MeRegistrationService(
                 congressCode = congressCode,
                 sessionCode = registration.presentationSession.code,
                 registeredCount = updatedCount,
-                capacity = registration.presentationSession.location.capacity
+                capacity = registration.presentationSession.location.capacity,
+                registrationCode = saved.code
             )
         )
 
