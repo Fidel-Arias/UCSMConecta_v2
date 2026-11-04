@@ -2,7 +2,7 @@
 
 **UCSMConecta** es la plataforma backend de alta disponibilidad desarrollada para la Universidad Católica de Santa María (UCSM) para la gestión integral de congresos académicos, registro masivo e individual de participantes, emisión de credenciales con códigos QR seguros, control de aforo en tiempo real vía WebSockets, marcaje de asistencias y entrega de refrigerios.
 
-El backend está construido con **Kotlin** y **Spring Boot 3.5**, utilizando **Spring Authorization Server** como proveedor de identidad OAuth2/OIDC centralizado.
+El backend está construido con **Kotlin** y **Spring Boot 4.1**, utilizando **Spring Authorization Server** como proveedor de identidad OAuth2/OIDC centralizado.
 
 ---
 
@@ -10,8 +10,8 @@ El backend está construido con **Kotlin** y **Spring Boot 3.5**, utilizando **S
 
 | Categoría | Tecnología / Librería | Descripción |
 | :--- | :--- | :--- |
-| **Lenguaje** | Kotlin 2.0.21 / JDK 21 | Código conciso, seguro contra nulos y altamente concurrente |
-| **Framework Principal** | Spring Boot 3.5.4 | Framework base empresarial |
+| **Lenguaje** | Kotlin 2.3.21 / JDK 25 | Código conciso, seguro contra nulos y altamente concurrente |
+| **Framework Principal** | Spring Boot 4.1.2 | Framework base empresarial |
 | **Autenticación & Seguridad** | Spring Authorization Server & OAuth2 Resource Server | OAuth2 / OpenID Connect con Tokens JWT firmados RSA |
 | **Persistencia** | Spring Data JPA / Hibernate | ORM y control transaccional |
 | **Base de Datos** | PostgreSQL 16+ | Base de datos relacional con UUIDv7 e índices parciales |
@@ -220,6 +220,8 @@ server:
 
 app:
   timezone: America/Lima
+  oauth2:
+    issuer: ${OAUTH2_ISSUER:https://api.ucsmconecta.org.pe} # Issuer fijo de los JWT; si no se define, se calcula de cada petición
   qr:
     directory: ${QR_STORAGE_DIRECTORY:/var/ucsmconecta/qrcodes}
 
@@ -235,7 +237,7 @@ logging:
 ## 🚀 Requisitos e Instalación Local
 
 ### Requisitos Previos
-- **JDK 21** (Temurin / OpenJDK)
+- **JDK 25** completo, con `javac` (Temurin / OpenJDK; en Fedora `java-25-openjdk-devel`)
 - **Maven 3.9+** (o usar `./mvnw` incluido)
 - **PostgreSQL 16+**
 - **Docker & Docker Compose** (opcional)
