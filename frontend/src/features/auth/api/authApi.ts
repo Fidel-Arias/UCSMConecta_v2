@@ -20,32 +20,6 @@ export const authApi = {
     this.redirectToLogin();
   },
 
-  async login(credentials: { username: string; password: String; remember?: boolean }) {
-    const formData = new URLSearchParams();
-    formData.append('username', credentials.username);
-    formData.append('password', credentials.password as string);
-
-    await apiClient.post('/login', formData, {
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-    });
-
-    const user = await this.getCurrentUser();
-
-    const allowedRoles = ['SUPER_ADMIN', 'ADMIN'];
-    const cleanUserRole = (user.role || '').replace('ROLE_', '');
-    const userRoles = (user.roles || []).map((r) => r.replace('ROLE_', ''));
-    const hasAllowedRole = allowedRoles.includes(cleanUserRole) || userRoles.some((r) => allowedRoles.includes(r));
-
-    if (!hasAllowedRole) {
-      await this.logout().catch(() => {});
-      throw new Error('Acceso restringido. Solo los usuarios con rol Administrador o Super Administrador pueden acceder a la plataforma web.');
-    }
-
-    return { token: 'cookie-session', user };
-  },
-
   async getCurrentUser(): Promise<User> {
     const response = await apiClient.get<CurrentUserBackendResponse>('/api/v2/auth/me');
     const data = response.data;
