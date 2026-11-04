@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
 import { RequireAuth } from '../features/auth/components/RequireAuth';
-import { LoginForm } from '../features/auth/components/LoginForm';
 import { MainLayout } from '../components/layout/MainLayout';
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage';
 import { SchoolsPage } from '../features/schools/pages/SchoolsPage';
@@ -29,9 +28,6 @@ export const AppRoutes: React.FC = () => {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Formulario de Login del Frontend */}
-        <Route path="/login" element={<LoginForm />} />
-
         {/* Rutas Protegidas dentro del Shell MainLayout */}
         <Route
           path="/"

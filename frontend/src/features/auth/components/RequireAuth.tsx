@@ -12,26 +12,26 @@ interface RequireAuthProps {
 
 export const RequireAuth: React.FC<RequireAuthProps> = ({ children, allowedRoles }) => {
   const { isAuthenticated, user, isLoading } = useAuthStore();
+  const needsLogin = !isLoading && (!isAuthenticated || !user);
 
+  // El inicio de sesión lo ofrece el backend: se redirige a /login (el servidor lo proxea al backend)
   useEffect(() => {
-    if (!isLoading && (!isAuthenticated || !user)) {
-      authApi.redirectToLogin();
-    }
-  }, [isLoading, isAuthenticated, user]);
+    if (needsLogin) authApi.redirectToLogin();
+  }, [needsLogin]);
 
-  if (isLoading) {
+  if (isLoading || !isAuthenticated || !user) {
     return (
-      <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-900 text-white gap-3">
+      <div
+        role="status"
+        aria-live="polite"
+        className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-900 text-white gap-3"
+      >
         <Loader2 className="w-8 h-8 text-[#3EC4AB] animate-spin" />
         <span className="text-xs font-semibold tracking-wider uppercase text-slate-400">
-          Verificando sesión en UCSM Conecta...
+          {isLoading ? 'Verificando sesión en UCSM Conecta...' : 'Redirigiendo al inicio de sesión...'}
         </span>
       </div>
     );
-  }
-
-  if (!isAuthenticated || !user) {
-    return <Navigate to="/login" replace />;
   }
 
   if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
