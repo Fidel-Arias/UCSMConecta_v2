@@ -22,7 +22,7 @@ class OAuthTokenCustomizer {
                 context.getPrincipal<Authentication>()
 
             val principal =
-                authentication.principal
+                authentication!!.principal
 
             if (principal !is CustomUserDetails) {
                 return@OAuth2TokenCustomizer

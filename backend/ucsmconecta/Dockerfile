@@ -1,7 +1,7 @@
 # ==============================================================================
-# Etapa 1: Build con Maven y JDK 21
+# Etapa 1: Build con Maven y JDK 25
 # ==============================================================================
-FROM maven:3.9.6-eclipse-temurin-21-alpine AS builder
+FROM maven:3.9.11-eclipse-temurin-25-alpine AS builder
 
 WORKDIR /build
 
@@ -14,9 +14,9 @@ COPY src ./src
 RUN mvn clean package -B -DskipTests
 
 # ==============================================================================
-# Etapa 2: Imagen de Ejecución Ligera y Segura con JRE 21
+# Etapa 2: Imagen de Ejecución Ligera y Segura con JRE 25
 # ==============================================================================
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 
 ENV TZ=America/Lima
 ENV JAVA_OPTS="-XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -XX:InitialRAMPercentage=50.0 -XX:+ExitOnOutOfMemoryError -Duser.timezone=America/Lima -Djava.awt.headless=true"

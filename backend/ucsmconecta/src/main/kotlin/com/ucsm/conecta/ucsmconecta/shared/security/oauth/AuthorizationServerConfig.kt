@@ -10,7 +10,6 @@ import org.springframework.security.authentication.AbstractAuthenticationToken
 import org.springframework.security.config.Customizer
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.oauth2.jwt.Jwt
-import org.springframework.security.oauth2.server.authorization.config.annotation.web.configurers.OAuth2AuthorizationServerConfigurer
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint
@@ -31,18 +30,10 @@ class AuthorizationServerConfig(
         http: HttpSecurity
     ): SecurityFilterChain {
 
-        val authorizationServerConfigurer =
-            OAuth2AuthorizationServerConfigurer.authorizationServer()
-
         http
-            .securityMatcher(
-                authorizationServerConfigurer.endpointsMatcher
-            )
-            .with(
-                authorizationServerConfigurer
-            ) { authorizationServer ->
-                authorizationServer
-                    .oidc(Customizer.withDefaults())
+            .oauth2AuthorizationServer { authorizationServer ->
+                http.securityMatcher(authorizationServer.endpointsMatcher)
+                authorizationServer.oidc(Customizer.withDefaults())
             }
             .authorizeHttpRequests {
                 it.anyRequest().authenticated()

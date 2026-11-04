@@ -122,7 +122,7 @@ class CollaboratorService(
                 userAccount = UserAccountJpaEntity(
                     code = uuidV7Generator.generate(),
                     person = person,
-                    passwordHash = passwordEncoder.encode(rawPassword),
+                    passwordHash = passwordEncoder.encode(rawPassword)!!,
                     isActive = true
                 )
                 userAccount = userAccountRepository.save(userAccount)
@@ -142,7 +142,7 @@ class CollaboratorService(
                     userAccount.isActive = true
                 }
                 if (!request.password.isNullOrBlank()) {
-                    userAccount.passwordHash = passwordEncoder.encode(request.password.trim())
+                    userAccount.passwordHash = passwordEncoder.encode(request.password.trim())!!
                 }
                 userAccount = userAccountRepository.save(userAccount)
 

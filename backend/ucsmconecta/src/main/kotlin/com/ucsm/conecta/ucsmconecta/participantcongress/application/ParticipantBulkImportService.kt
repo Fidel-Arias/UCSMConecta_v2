@@ -336,7 +336,7 @@ class ParticipantBulkImportService(
             userAccount = UserAccountJpaEntity(
                 code = uuidV7Generator.generate(),
                 person = person,
-                passwordHash = passwordEncoder.encode(password),
+                passwordHash = passwordEncoder.encode(password)!!,
                 isActive = true
             )
             userAccount.createdByUserId = currentUserId
