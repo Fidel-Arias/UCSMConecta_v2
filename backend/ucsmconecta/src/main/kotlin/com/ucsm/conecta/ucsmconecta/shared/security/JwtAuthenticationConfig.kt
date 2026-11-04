@@ -66,7 +66,7 @@ class JwtAuthenticationConfig {
             JwtAuthenticationToken(
                 jwt,
                 authorities,
-                jwt.subject
+                jwt.subject!!
             )
         }
     }

@@ -170,7 +170,7 @@ class ParticipantService(
             val userAccount = UserAccountJpaEntity(
                 code = uuidV7Generator.generate(),
                 person = person,
-                passwordHash = passwordEncoder.encode(person.documentNumber),
+                passwordHash = passwordEncoder.encode(person.documentNumber)!!,
                 isActive = true
             )
             userAccount.createdByUserId = currentUserId
@@ -421,7 +421,7 @@ class ParticipantService(
 
         val existingAccount = userAccountRepository.findByPersonId(personId)
         if (!request.password.isNullOrBlank()) {
-            val encodedPassword = passwordEncoder.encode(request.password)
+            val encodedPassword = passwordEncoder.encode(request.password)!!
             if (existingAccount != null) {
                 existingAccount.passwordHash = encodedPassword
                 existingAccount.updatedByUserId = currentUserId

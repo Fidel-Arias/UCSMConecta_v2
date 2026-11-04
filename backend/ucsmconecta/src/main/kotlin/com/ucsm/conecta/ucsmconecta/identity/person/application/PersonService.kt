@@ -143,7 +143,7 @@ class PersonService(
         val userAccount = UserAccountJpaEntity(
             code = uuidV7Generator.generate(),
             person = savedPerson,
-            passwordHash = passwordEncoder.encode(rawPassword),
+            passwordHash = passwordEncoder.encode(rawPassword)!!,
             isActive = true
         )
         userAccount.createdByUserId = currentUserId

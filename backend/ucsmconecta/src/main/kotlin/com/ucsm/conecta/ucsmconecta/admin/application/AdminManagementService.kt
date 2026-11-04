@@ -128,7 +128,7 @@ class AdminManagementService(
                 UserAccountJpaEntity(
                     code = uuidV7Generator.generate(),
                     person = person,
-                    passwordHash = passwordEncoder.encode(rawPassword),
+                    passwordHash = passwordEncoder.encode(rawPassword)!!,
                     isActive = true
                 ).apply {
                     createdByUserId = currentUserId
@@ -137,7 +137,7 @@ class AdminManagementService(
             )
         } else {
             if (!request.password.isNullOrBlank()) {
-                userAccount.passwordHash = passwordEncoder.encode(request.password)
+                userAccount.passwordHash = passwordEncoder.encode(request.password)!!
             }
             userAccount.isActive = true
             userAccount.updatedByUserId = currentUserId
@@ -218,7 +218,7 @@ class AdminManagementService(
 
         // Actualizar datos de usuario
         request.password?.takeIf { it.isNotBlank() }?.let {
-            user.passwordHash = passwordEncoder.encode(it)
+            user.passwordHash = passwordEncoder.encode(it)!!
         }
         request.isActive?.let {
             user.isActive = it

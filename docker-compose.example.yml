@@ -80,7 +80,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # Backend Spring Boot (Kotlin + JDK 21)
+  # Backend Spring Boot (Kotlin + JDK 25)
   ucsmconecta_app:
     build:
       context: ./backend/ucsmconecta
@@ -88,6 +88,7 @@ services:
     image: ucsmconecta_app:latest
     container_name: ucsmconecta_app
     environment:
+      OAUTH2_ISSUER: https://[domain]
       DB_URL: jdbc:postgresql://ucsmconecta_db:5432/${POSTGRES_DB:-ucsmconecta_db}
       DB_USERNAME: ${POSTGRES_USER:-appucsm}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}

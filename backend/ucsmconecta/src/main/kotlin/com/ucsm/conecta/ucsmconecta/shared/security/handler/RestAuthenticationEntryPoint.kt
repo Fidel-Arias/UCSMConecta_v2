@@ -1,6 +1,6 @@
 package com.ucsm.conecta.ucsmconecta.shared.security.handler
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import com.ucsm.conecta.ucsmconecta.shared.api.ApiError
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
