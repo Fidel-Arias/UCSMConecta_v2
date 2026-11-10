@@ -13,7 +13,7 @@ class AppDownloadControllerTest {
     fun `sirve el APK con su tipo y nombre`(@TempDir dir: File) {
         val apk = File(dir, "UCSMConecta.apk").apply { writeBytes(ByteArray(1024) { 7 }) }
 
-        val response = AppDownloadController(apk.absolutePath).downloadApk()
+        val response = AppDownloadController(apk.absolutePath, "").downloadApk()
 
         assertEquals(200, response.statusCode.value())
         assertEquals("application/vnd.android.package-archive", response.headers.contentType.toString())
@@ -24,7 +24,17 @@ class AppDownloadControllerTest {
     @Test
     fun `si el archivo no esta responde no encontrado`(@TempDir dir: File) {
         assertFailsWith<ResourceNotFoundException> {
-            AppDownloadController(File(dir, "no-existe.apk").absolutePath).downloadApk()
+            AppDownloadController(File(dir, "no-existe.apk").absolutePath, "").downloadApk()
         }
+    }
+
+    @Test
+    fun `con una URL de redireccion el enlace viejo lleva al Drive, aunque no haya archivo local`(@TempDir dir: File) {
+        val drive = "https://drive.google.com/file/d/abc/view?usp=sharing"
+
+        val response = AppDownloadController(File(dir, "no-existe.apk").absolutePath, drive).downloadApk()
+
+        assertEquals(302, response.statusCode.value())
+        assertEquals(drive, response.headers.location.toString())
     }
 }
