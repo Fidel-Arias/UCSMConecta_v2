@@ -9,6 +9,7 @@ import {
   Presentation, 
   CheckCircle2, 
   FileSpreadsheet, 
+  Mail,
   MapPin,
   ShieldCheck, 
   UserCheck,
@@ -82,6 +83,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     { label: 'Comentarios', path: '/comments', icon: MessageSquare },
     { label: 'Reportes', path: '/reports', icon: BarChart3 },
     { label: 'Importación Masiva', path: '/participants/import', icon: FileSpreadsheet },
+    { label: 'Envío de Credenciales', path: '/credential-mails', icon: Mail },
     { label: 'Auditoría', path: '/audit', icon: ShieldCheck },
     ...(isSuperAdmin ? [{ label: 'Administradores', path: '/admins', icon: UserCheck }] : []),
   ];
