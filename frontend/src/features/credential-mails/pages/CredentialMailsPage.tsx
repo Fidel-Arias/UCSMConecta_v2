@@ -24,6 +24,7 @@ import type {
   CredentialMailItem,
   CredentialMailStatus,
   CredentialMailSummary,
+  MailProviderCheck,
 } from '../types/credentialMailTypes';
 
 const PAGE_SIZE = 15;
@@ -116,6 +117,8 @@ export const CredentialMailsPage: React.FC = () => {
   const [confirm, setConfirm] = useState<'pending' | 'failed' | null>(null);
   const [isSending, setIsSending] = useState(false);
   const [busyRow, setBusyRow] = useState<string | null>(null);
+  const [checking, setChecking] = useState<string | null>(null);
+  const [checks, setChecks] = useState<Record<string, MailProviderCheck>>({});
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
 
   const showToast = (text: string, isError = false) => {
@@ -234,6 +237,18 @@ export const CredentialMailsPage: React.FC = () => {
       showToast('No se pudo reenviar el correo.', true);
     } finally {
       setBusyRow(null);
+    }
+  };
+
+  const checkProvider = async (key: string) => {
+    setChecking(key);
+    try {
+      const result = await credentialMailsApi.checkProvider(congressCode, key);
+      setChecks((prev) => ({ ...prev, [key]: result }));
+    } catch {
+      setChecks((prev) => ({ ...prev, [key]: { ok: false, message: 'No se pudo comprobar. Intenta de nuevo.' } }));
+    } finally {
+      setChecking(null);
     }
   };
 
@@ -381,6 +396,25 @@ export const CredentialMailsPage: React.FC = () => {
                     <span className="font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
                       {p.sentToday} / {p.dailyLimit}
                     </span>
+                  </div>
+                  <div className="flex items-center gap-2 mb-1.5 text-[11px]">
+                    <button
+                      type="button"
+                      disabled={isDemo || checking === p.key}
+                      onClick={() => checkProvider(p.key)}
+                      className="inline-flex items-center gap-1 font-semibold text-[#2a9d8a] dark:text-[#3EC4AB] hover:underline disabled:opacity-50 disabled:no-underline"
+                    >
+                      {checking === p.key && <Loader2 className="w-3 h-3 animate-spin" />}
+                      Probar conexión
+                    </button>
+                    {checks[p.key] && (
+                      <span
+                        role="status"
+                        className={checks[p.key]!.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}
+                      >
+                        {checks[p.key]!.message}
+                      </span>
+                    )}
                   </div>
                   <div
                     role="progressbar"

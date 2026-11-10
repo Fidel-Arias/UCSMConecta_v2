@@ -41,3 +41,8 @@ export interface SendCredentialMailsResponse {
   queued: number;
   remainingToday: number;
 }
+
+export interface MailProviderCheck {
+  ok: boolean;
+  message: string;
+}
