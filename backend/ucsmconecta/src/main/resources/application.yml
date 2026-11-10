@@ -71,6 +71,8 @@ app:
   # Descarga pública del APK (el archivo no va en git: se copia al servidor)
   downloads:
     apk-path: ${APP_APK_PATH:/var/ucsmconecta/downloads/UCSMConecta.apk}
+    # Si tiene valor, el enlace del APK redirige ahí (Drive) en vez de servir el archivo local; vacío = archivo local
+    apk-redirect-url: ${APP_APK_REDIRECT_URL:https://drive.google.com/file/d/1tcVoDA0RXmwC-svthYlmrs8SZyWCnIOX/view?usp=sharing}
   # Envío de credenciales por correo. Las claves SMTP solo van como variables de entorno.
   mail:
     from: ${MAIL_FROM:info@ucsmconecta.org.pe}
@@ -78,7 +80,7 @@ app:
     reply-to: ${MAIL_REPLY_TO:}
     event-date: ${MAIL_EVENT_DATE:}
     event-place: ${MAIL_EVENT_PLACE:}
-    apk-url: ${MAIL_APK_URL:}
+    apk-url: ${MAIL_APK_URL:https://drive.google.com/file/d/1tcVoDA0RXmwC-svthYlmrs8SZyWCnIOX/view?usp=sharing}
     ios-url: ${MAIL_IOS_URL:https://student.ucsmconecta.org.pe}
     video-url: ${MAIL_VIDEO_URL:https://drive.google.com/file/d/1sVzvMwwLjIxB8k2NkrJO9XcAsQMCk_to/view?usp=sharing}
     contact-email: ${MAIL_CONTACT_EMAIL:}
