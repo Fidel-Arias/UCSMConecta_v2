@@ -3,6 +3,8 @@ package com.ucsm.conecta.ucsmconecta.qridentify.application
 import com.ucsm.conecta.ucsmconecta.qridentify.api.dto.QrIdentifyResponse
 import com.ucsm.conecta.ucsmconecta.qridentify.infraestructure.QrIdentifyRepository
 import com.ucsm.conecta.ucsmconecta.shared.exception.ResourceNotFoundException
+import com.ucsm.conecta.ucsmconecta.shared.security.authorization.CongressAuthorizationService
+import org.springframework.security.core.Authentication
 import org.springframework.stereotype.Service
 import java.security.MessageDigest
 import java.util.HexFormat
@@ -13,17 +15,23 @@ class QrLookupKeys(val tokenHash: String, val registrationCode: UUID?)
 
 @Service
 class QrIdentifyService(
-    private val repository: QrIdentifyRepository
+    private val repository: QrIdentifyRepository,
+    private val congressAuthorizationService: CongressAuthorizationService
 ) {
 
-    fun identify(rawCode: String): QrIdentifyResponse {
+    /**
+     * Solo identifica QR de congresos que el usuario gestiona (Super Administrador: todos; administrador u
+     * organizador: los suyos). Un QR de otro congreso responde igual que uno desconocido, para no revelar quién existe.
+     */
+    fun identify(rawCode: String, authentication: Authentication): QrIdentifyResponse {
         val keys = lookupKeys(rawCode)
-        val fullName = repository.findFullName(keys.tokenHash, keys.registrationCode)
+        val owner = repository.findOwner(keys.tokenHash, keys.registrationCode)
+            ?.takeIf { congressAuthorizationService.canManage(it.congressCode, authentication) }
             ?: throw ResourceNotFoundException(
                 errorCode = "QR_NOT_FOUND",
-                message = "Este código QR no pertenece a ningún participante"
+                message = "Este código QR no pertenece a ningún participante de tus congresos"
             )
-        return QrIdentifyResponse(fullName = fullName)
+        return QrIdentifyResponse(fullName = owner.fullName)
     }
 
     companion object {

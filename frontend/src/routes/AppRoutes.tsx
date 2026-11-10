@@ -54,7 +54,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="comments" element={<RequireAuth allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CommentsPage /></RequireAuth>} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="audit" element={<AuditPage />} />
-          <Route path="qr-identify" element={<RequireAuth allowedRoles={['SUPER_ADMIN']}><QrIdentifyPage /></RequireAuth>} />
+          <Route path="qr-identify" element={<RequireAuth allowedRoles={['SUPER_ADMIN', 'ADMIN']}><QrIdentifyPage /></RequireAuth>} />
           <Route path="admins" element={<RequireAuth allowedRoles={['SUPER_ADMIN']}><AdminsPage /></RequireAuth>} />
         </Route>
 
