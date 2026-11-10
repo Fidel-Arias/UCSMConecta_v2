@@ -93,6 +93,23 @@ app:
         password: ${BREVO_SMTP_KEY:}
         daily-limit: ${BREVO_DAILY_LIMIT:300}
         enabled: ${BREVO_ENABLED:true}
+      # El servidor SMTP de Mailrelay es propio de cada cuenta (se copia desde su panel)
+      - key: mailrelay
+        name: Mailrelay
+        host: ${MAILRELAY_HOST:}
+        port: ${MAILRELAY_PORT:587}
+        username: ${MAILRELAY_USER:}
+        password: ${MAILRELAY_PASSWORD:}
+        daily-limit: ${MAILRELAY_DAILY_LIMIT:1000}
+        enabled: ${MAILRELAY_ENABLED:false}
+      - key: resend
+        name: Resend
+        host: smtp.resend.com
+        port: ${RESEND_PORT:587}
+        username: resend
+        password: ${RESEND_API_KEY:}
+        daily-limit: ${RESEND_DAILY_LIMIT:100}
+        enabled: ${RESEND_ENABLED:false}
       - key: smtp2go
         name: SMTP2GO
         host: mail.smtp2go.com
