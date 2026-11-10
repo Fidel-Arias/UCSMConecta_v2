@@ -99,7 +99,7 @@ services:
       MAILJET_SECRET_KEY: ${MAILJET_SECRET_KEY:-}
       MAIL_EVENT_DATE: ${MAIL_EVENT_DATE:-}
       MAIL_EVENT_PLACE: ${MAIL_EVENT_PLACE:-}
-      MAIL_APK_URL: ${MAIL_APK_URL:-}
+      MAIL_APK_URL: ${MAIL_APK_URL:-https://[domain]/api/v2/public/app/UCSMConecta.apk}
       MAIL_VIDEO_URL: ${MAIL_VIDEO_URL:-}
       MAIL_CONTACT_EMAIL: ${MAIL_CONTACT_EMAIL:-}
       MAIL_FACEBOOK_URL: ${MAIL_FACEBOOK_URL:-}
@@ -115,6 +115,8 @@ services:
         condition: service_healthy
     volumes:
       - qrcode_data:/var/ucsmconecta/qrcodes
+      # APK para descargar (copia UCSMConecta.apk a esa carpeta del servidor; no va en git)
+      - ./backend/ucsmconecta/downloads:/var/ucsmconecta/downloads:ro
     networks:
       ucsmconecta_net:
         aliases:

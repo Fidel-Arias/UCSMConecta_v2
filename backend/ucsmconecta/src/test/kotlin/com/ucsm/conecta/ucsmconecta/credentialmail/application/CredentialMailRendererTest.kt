@@ -63,6 +63,16 @@ class CredentialMailRendererTest {
     }
 
     @Test
+    fun `el bloque del QR aparece solo cuando hay QR`() {
+        val con = renderer().render("Ana", "ana@mail.com", hasQr = true)
+        val sin = renderer().render("Ana", "ana@mail.com", hasQr = false)
+
+        assertTrue(con.html.contains("cid:qr"))
+        assertTrue(con.text.contains("QR"))
+        assertFalse(sin.html.contains("cid:qr"))
+    }
+
+    @Test
     fun `escapa el HTML del nombre`() {
         val html = renderer().render("<script>alert(1)</script>", "x@y.com").html
         assertFalse(html.contains("<script>alert"))
