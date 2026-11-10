@@ -16,6 +16,7 @@ import { LocationsPage } from '../features/locations/pages/LocationsPage';
 import { AdminsPage } from '../features/admins/pages/AdminsPage';
 import { ReportsPage } from '../features/reports/pages/ReportsPage';
 import { CommentsPage } from '../features/comments/pages/CommentsPage';
+import { CredentialMailsPage } from '../features/credential-mails/pages/CredentialMailsPage';
 import { PresentationRegistrationsPage } from '../features/presentation-registrations/pages/PresentationRegistrationsPage';
 
 export const AppRoutes: React.FC = () => {
@@ -48,6 +49,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="sessions" element={<SessionsPage />} />
           <Route path="attendance" element={<AttendancePage />} />
           <Route path="presentation-registrations" element={<RequireAuth allowedRoles={['SUPER_ADMIN', 'ADMIN']}><PresentationRegistrationsPage /></RequireAuth>} />
+          <Route path="credential-mails" element={<RequireAuth allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CredentialMailsPage /></RequireAuth>} />
           <Route path="comments" element={<RequireAuth allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CommentsPage /></RequireAuth>} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="audit" element={<AuditPage />} />
