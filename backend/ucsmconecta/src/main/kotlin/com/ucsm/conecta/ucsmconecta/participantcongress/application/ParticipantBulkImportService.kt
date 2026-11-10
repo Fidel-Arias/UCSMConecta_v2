@@ -23,8 +23,8 @@ import com.ucsm.conecta.ucsmconecta.participantcongress.infraestructure.persiste
 import com.ucsm.conecta.ucsmconecta.shared.util.UuidV7Generator
 import org.apache.poi.ss.usermodel.DataFormatter
 import org.apache.poi.ss.usermodel.WorkbookFactory
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.messaging.simp.SimpMessagingTemplate
-import org.springframework.scheduling.annotation.Async
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
@@ -32,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
 import java.io.ByteArrayInputStream
 import java.time.Instant
+import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
 import java.util.UUID
 
 @Service
@@ -48,7 +50,8 @@ class ParticipantBulkImportService(
     private val auditLogService: AuditLogService,
     private val uuidV7Generator: UuidV7Generator,
     private val importJobManager: ImportJobManager,
-    private val messagingTemplate: SimpMessagingTemplate
+    private val messagingTemplate: SimpMessagingTemplate,
+    @Qualifier("importTaskExecutor") private val importTaskExecutor: Executor
 ) {
 
     private val formatter = DataFormatter()
@@ -75,8 +78,21 @@ class ParticipantBulkImportService(
 
         importJobManager.saveJob(initialJob)
 
-        // Delegar ejecución asíncrona a un hilo secundario
-        processImportAsync(jobId, congressUuid, congressCodeStr, fileBytes, currentUserId)
+        // Se entrega al executor a mano: @Async no actúa en una llamada dentro de la misma clase y la petición
+        // HTTP quedaba esperando toda la importación (Nginx cortaba con 504 a los 120 s).
+        try {
+            importTaskExecutor.execute {
+                processImportAsync(jobId, congressUuid, congressCodeStr, fileBytes, currentUserId)
+            }
+        } catch (e: RejectedExecutionException) {
+            return importJobManager.updateJob(jobId) { current ->
+                current.copy(
+                    status = ImportJobStatus.FAILED,
+                    message = "Hay demasiadas importaciones en curso. Intenta de nuevo en unos minutos.",
+                    completedAt = Instant.now()
+                )
+            } ?: initialJob
+        }
 
         return initialJob
     }
@@ -85,7 +101,6 @@ class ParticipantBulkImportService(
         return importJobManager.getJob(jobId)
     }
 
-    @Async("importTaskExecutor")
     fun processImportAsync(
         jobId: String,
         congressUuid: UUID,
