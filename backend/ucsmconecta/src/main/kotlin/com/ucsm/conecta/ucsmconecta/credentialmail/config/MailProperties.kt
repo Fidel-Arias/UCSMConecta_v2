@@ -13,9 +13,9 @@ data class MailProviderProperties(
     val dailyLimit: Int = 0,
     val enabled: Boolean = false
 ) {
-    /** Solo se usa si está activo, tiene credenciales y una cuota mayor a cero. */
+    /** Solo se usa si está activo, tiene servidor, credenciales y una cuota mayor a cero. */
     val usable: Boolean
-        get() = enabled && username.isNotBlank() && password.isNotBlank() && dailyLimit > 0
+        get() = enabled && host.isNotBlank() && username.isNotBlank() && password.isNotBlank() && dailyLimit > 0
 }
 
 @ConfigurationProperties(prefix = "app.mail")
@@ -26,6 +26,7 @@ data class MailProperties(
     val eventDate: String = "",
     val eventPlace: String = "",
     val apkUrl: String = "",
+    val iosUrl: String = "",
     val videoUrl: String = "",
     val contactEmail: String = "",
     val facebookUrl: String = "",

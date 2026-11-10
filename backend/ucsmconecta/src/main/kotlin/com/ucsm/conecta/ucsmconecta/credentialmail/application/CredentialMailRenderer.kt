@@ -23,6 +23,8 @@ class CredentialMailRenderer(
             setVariable("eventDate", props.eventDate.trim())
             setVariable("eventPlace", props.eventPlace.trim())
             setVariable("apkUrl", props.apkUrl.trim())
+            setVariable("iosUrl", props.iosUrl.trim())
+            setVariable("iosLabel", props.iosUrl.trim().removePrefix("https://").removePrefix("http://").trimEnd('/'))
             setVariable("videoUrl", props.videoUrl.trim())
             setVariable("contactEmail", props.contactEmail.trim())
             setVariable("facebookUrl", props.facebookUrl.trim())
@@ -52,6 +54,7 @@ class CredentialMailRenderer(
             appendLine()
             appendLine("Descarga la app (Android): ${props.apkUrl.trim()}")
         }
+        if (props.iosUrl.isNotBlank()) appendLine("Si eres iOS puedes ingresar a este link: ${props.iosUrl.trim()}")
         if (props.videoUrl.isNotBlank()) appendLine("Video de uso: ${props.videoUrl.trim()}")
         appendLine()
         appendLine("Si ya pagaste tu inscripción, tu acceso está asegurado.")
