@@ -25,14 +25,13 @@ class MailPropertiesBindingTest {
     fun `los proveedores van en orden de preferencia con sus servidores y cuotas`() {
         val providers = bind().providers
 
-        assertEquals(listOf("brevo", "resend", "smtp2go", "mailjet"), providers.map { it.key })
+        assertEquals(listOf("brevo", "resend", "mailjet"), providers.map { it.key })
         val byKey = providers.associateBy { it.key }
         assertEquals("smtp-relay.brevo.com", byKey.getValue("brevo").host)
         assertEquals(300, byKey.getValue("brevo").dailyLimit)
         assertEquals("smtp.resend.com", byKey.getValue("resend").host)
         assertEquals("resend", byKey.getValue("resend").username)
         assertEquals(100, byKey.getValue("resend").dailyLimit)
-        assertEquals("mail.smtp2go.com", byKey.getValue("smtp2go").host)
         assertEquals("in-v3.mailjet.com", byKey.getValue("mailjet").host)
     }
 

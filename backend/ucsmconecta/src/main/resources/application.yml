@@ -102,14 +102,6 @@ app:
         password: ${RESEND_API_KEY:}
         daily-limit: ${RESEND_DAILY_LIMIT:100}
         enabled: ${RESEND_ENABLED:false}
-      - key: smtp2go
-        name: SMTP2GO
-        host: mail.smtp2go.com
-        port: ${SMTP2GO_PORT:2525}
-        username: ${SMTP2GO_USER:}
-        password: ${SMTP2GO_PASSWORD:}
-        daily-limit: ${SMTP2GO_DAILY_LIMIT:200}
-        enabled: ${SMTP2GO_ENABLED:false}
       - key: mailjet
         name: Mailjet
         host: in-v3.mailjet.com
