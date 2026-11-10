@@ -39,6 +39,46 @@ class CredentialMailSenderTest {
         assertTrue(inlineIds(message).any { it.contains("encabezado") })
     }
 
+    private fun attachmentNames(part: Part, found: MutableList<String> = mutableListOf()): List<String> {
+        val content = part.content
+        if (content is Multipart) {
+            for (i in 0 until content.count) attachmentNames(content.getBodyPart(i), found)
+        } else if (Part.ATTACHMENT.equals(part.disposition, ignoreCase = true)) {
+            part.fileName?.let { found.add(it) }
+        }
+        return found
+    }
+
+    @Test
+    fun `incrusta el QR en el cuerpo y lo adjunta como imagen`() {
+        val sender = CredentialMailSender(MailProperties())
+        val message = sender.buildMessage(
+            JavaMailSenderImpl(),
+            "estudiante@gmail.com",
+            RenderedMail("Asunto", "<img src=\"cid:qr\">", "texto"),
+            byteArrayOf(1, 2, 3),
+            "QR-Ana.png"
+        )
+        message.saveChanges()
+
+        assertTrue(inlineIds(message).any { it.contains("qr") })
+        assertEquals(listOf("QR-Ana.png"), attachmentNames(message))
+    }
+
+    @Test
+    fun `sin QR no hay adjuntos`() {
+        val sender = CredentialMailSender(MailProperties())
+        val message = sender.buildMessage(JavaMailSenderImpl(), "a@b.com", RenderedMail("Asunto", "<p>x</p>", "x"))
+        message.saveChanges()
+        assertEquals(emptyList(), attachmentNames(message))
+    }
+
+    @Test
+    fun `el nombre del archivo del QR es seguro y sin tildes`() {
+        assertEquals("QR-Jose-Nunez.png", CredentialMailSender.qrFileName("JOSÉ  NÚÑEZ"))
+        assertEquals("QR-UCSMConecta.png", CredentialMailSender.qrFileName("???"))
+    }
+
     @Test
     fun `sin credenciales ningun proveedor queda disponible`() {
         val sender = CredentialMailSender(MailProperties())

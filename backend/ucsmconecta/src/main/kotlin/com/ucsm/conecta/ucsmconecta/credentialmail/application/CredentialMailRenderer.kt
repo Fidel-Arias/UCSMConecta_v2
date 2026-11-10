@@ -14,11 +14,12 @@ class CredentialMailRenderer(
     private val props: MailProperties
 ) {
 
-    fun render(names: String, email: String): RenderedMail {
+    fun render(names: String, email: String, hasQr: Boolean = false): RenderedMail {
         val greetingName = titleCase(names)
         val ctx = Context().apply {
             setVariable("name", greetingName)
             setVariable("email", email)
+            setVariable("hasQr", hasQr)
             setVariable("eventDate", props.eventDate.trim())
             setVariable("eventPlace", props.eventPlace.trim())
             setVariable("apkUrl", props.apkUrl.trim())
@@ -31,11 +32,11 @@ class CredentialMailRenderer(
         return RenderedMail(
             subject = SUBJECT,
             html = templateEngine.process("mail/credentials", ctx),
-            text = plainText(greetingName, email)
+            text = plainText(greetingName, email, hasQr)
         )
     }
 
-    private fun plainText(name: String, email: String): String = buildString {
+    private fun plainText(name: String, email: String, hasQr: Boolean): String = buildString {
         appendLine("¡Hola, $name!")
         appendLine()
         appendLine("Te damos la bienvenida a la XXXIII Jornada Internacional de Ingeniería de Sistemas.")
@@ -46,6 +47,7 @@ class CredentialMailRenderer(
         appendLine("Tus datos de acceso a la app:")
         appendLine("Usuario: $email")
         appendLine("Contraseña: tu número de DNI")
+        if (hasQr) appendLine("Tu código QR de acceso va adjunto a este correo (también está en la sección Perfil de la app).")
         if (props.apkUrl.isNotBlank()) {
             appendLine()
             appendLine("Descarga la app (Android): ${props.apkUrl.trim()}")
