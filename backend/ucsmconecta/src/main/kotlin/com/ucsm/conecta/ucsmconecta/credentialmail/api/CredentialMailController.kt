@@ -3,6 +3,7 @@ package com.ucsm.conecta.ucsmconecta.credentialmail.api
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.CredentialMailItemResponse
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.CredentialMailStatus
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.CredentialMailSummaryResponse
+import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.MailProviderCheckResponse
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.SendCredentialMailsRequest
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.SendCredentialMailsResponse
 import com.ucsm.conecta.ucsmconecta.credentialmail.application.CredentialMailService
@@ -63,4 +64,12 @@ class CredentialMailController(
         @PathVariable registrationCode: UUID
     ): SendCredentialMailsResponse =
         service.send(congressCode, SendCredentialMailsRequest(registrationCodes = listOf(registrationCode)))
+
+    @PreAuthorize("@congressAuthorizationService.canManage(#congressCode, authentication)")
+    @PostMapping("/providers/{providerKey}/check")
+    fun checkProvider(
+        @PathVariable congressCode: UUID,
+        @PathVariable providerKey: String
+    ): MailProviderCheckResponse =
+        service.checkProvider(congressCode, providerKey)
 }

@@ -29,6 +29,12 @@ class CredentialMailSender(
         sender.send(buildMessage(sender, to, mail))
     }
 
+    /** Se conecta y se autentica con el proveedor sin enviar ningún correo. */
+    fun testConnection(providerKey: String) {
+        val sender = senders[providerKey] ?: error("Proveedor de correo no disponible: $providerKey")
+        sender.testConnection()
+    }
+
     internal fun buildMessage(sender: JavaMailSender, to: String, mail: RenderedMail): MimeMessage {
         val message = sender.createMimeMessage()
         val helper = MimeMessageHelper(message, true, "UTF-8")

@@ -3,6 +3,7 @@ package com.ucsm.conecta.ucsmconecta.credentialmail.application
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.CredentialMailItemResponse
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.CredentialMailStatus
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.CredentialMailSummaryResponse
+import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.MailProviderCheckResponse
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.MailProviderQuotaResponse
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.SendCredentialMailsRequest
 import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.SendCredentialMailsResponse
@@ -151,11 +152,31 @@ class CredentialMailService(
         return SendCredentialMailsResponse(queued = targets.size, remainingToday = totalRemaining - targets.size)
     }
 
+    /** Comprueba las claves de un proveedor (conexión y autenticación) sin enviar ningún correo. */
+    fun checkProvider(congressCode: UUID, providerKey: String): MailProviderCheckResponse {
+        ensureCongress(congressCode)
+        val provider = props.providers.firstOrNull { it.key == providerKey }
+            ?: throw ResourceNotFoundException(errorCode = "MAIL_PROVIDER_NOT_FOUND", message = "Proveedor no encontrado")
+        if (!provider.usable || !sender.isUsable(provider.key)) {
+            return MailProviderCheckResponse(false, "Está desactivado o faltan sus claves SMTP en el servidor.")
+        }
+        return try {
+            sender.testConnection(provider.key)
+            MailProviderCheckResponse(true, "Conexión y credenciales correctas.")
+        } catch (e: Exception) {
+            MailProviderCheckResponse(false, "No se pudo conectar: ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
     private fun process(jobs: List<Pair<MailTarget, String>>) {
+        val available = props.providers.filter { it.usable && sender.isUsable(it.key) }.map { it.key }
         jobs.forEachIndexed { i, (target, providerKey) ->
             try {
-                sender.send(providerKey, target.email, renderer.render(target.names, target.email))
-                repository.markSent(target.participantCongressId)
+                val mail = renderer.render(target.names, target.email)
+                val usedProvider = CredentialMailFailover.send(providerKey, available) {
+                    sender.send(it, target.email, mail)
+                }
+                repository.markSent(target.participantCongressId, usedProvider)
             } catch (e: Exception) {
                 repository.markFailed(target.participantCongressId, e.message ?: e.javaClass.simpleName)
             }
