@@ -13,6 +13,7 @@ import {
   MapPin,
   ShieldCheck, 
   UserCheck,
+  ScanQrCode,
   UserX,
   BarChart3,
   MessageSquare,
@@ -85,6 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     { label: 'Importación Masiva', path: '/participants/import', icon: FileSpreadsheet },
     { label: 'Envío de Credenciales', path: '/credential-mails', icon: Mail },
     { label: 'Auditoría', path: '/audit', icon: ShieldCheck },
+    ...(isSuperAdmin ? [{ label: 'Identificar QR', path: '/qr-identify', icon: ScanQrCode }] : []),
     ...(isSuperAdmin ? [{ label: 'Administradores', path: '/admins', icon: UserCheck }] : []),
   ];
 
