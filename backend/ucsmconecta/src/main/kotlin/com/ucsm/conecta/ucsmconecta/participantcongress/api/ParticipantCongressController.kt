@@ -201,4 +201,25 @@ class ParticipantCongressController(
             .contentType(org.springframework.http.MediaType.IMAGE_PNG)
             .body(bytes)
     }
+
+    @PreAuthorize(
+        "@congressAuthorizationService.canManage(#congressCode, authentication)"
+    )
+    @GetMapping("/qr-zip")
+    fun downloadQrZip(
+        @PathVariable
+        congressCode: UUID,
+
+        @RequestParam(required = false)
+        status: ParticipantCongressStatus?
+    ): org.springframework.http.ResponseEntity<ByteArray> {
+        val zip = participantCongressService.exportQrZip(congressCode, status)
+        return org.springframework.http.ResponseEntity.ok()
+            .contentType(org.springframework.http.MediaType.parseMediaType("application/zip"))
+            .header(
+                org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                org.springframework.http.ContentDisposition.attachment().filename("codigos-qr.zip").build().toString()
+            )
+            .body(zip)
+    }
 }

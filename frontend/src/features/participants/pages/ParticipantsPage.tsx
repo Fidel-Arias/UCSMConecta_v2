@@ -13,7 +13,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Filter,
-  Pencil
+  Pencil,
+  Download,
+  Loader2
 } from 'lucide-react';
 import { participantsApi } from '../api/participantsApi';
 import { congressesApi } from '../../congresses/api/congressesApi';
@@ -42,6 +44,7 @@ export const ParticipantsPage: React.FC = () => {
   // Filtros
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedStatus, setSelectedStatus] = useState<ParticipantCongressStatus | ''>('');
+  const [isDownloadingQr, setIsDownloadingQr] = useState<boolean>(false);
 
   // Modales & Toast
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
@@ -52,6 +55,28 @@ export const ParticipantsPage: React.FC = () => {
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 4000);
+  };
+
+  const handleDownloadQrs = async () => {
+    if (!selectedCongressCode) return;
+    setIsDownloadingQr(true);
+    try {
+      const blob = await participantsApi.downloadQrZip(selectedCongressCode, selectedStatus || undefined);
+      const acronym = congresses.find((c) => c.code === selectedCongressCode)?.acronym ?? 'congreso';
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `codigos-qr-${acronym}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast('Se descargó el ZIP con los códigos QR.');
+    } catch {
+      showToast('No se pudieron descargar los códigos QR. Intenta de nuevo.');
+    } finally {
+      setIsDownloadingQr(false);
+    }
   };
 
   // 1. Cargar Congresos al montar
@@ -162,6 +187,20 @@ export const ParticipantsPage: React.FC = () => {
           >
             <FileSpreadsheet className="w-4 h-4 text-[#3EC4AB]" />
             <span>Importar Excel</span>
+          </button>
+
+          <button
+            onClick={handleDownloadQrs}
+            disabled={!selectedCongressCode || isDownloadingQr}
+            title="Descarga un ZIP con el código QR de cada participante, con su nombre. Respeta el filtro de estado."
+            className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            {isDownloadingQr ? (
+              <Loader2 className="w-4 h-4 animate-spin text-[#3EC4AB]" />
+            ) : (
+              <Download className="w-4 h-4 text-[#3EC4AB]" />
+            )}
+            <span>{isDownloadingQr ? 'Preparando...' : 'Descargar QRs'}</span>
           </button>
 
           <button

@@ -261,4 +261,25 @@ interface ParticipantCongressJpaRepository :
         @Param("congressCode")
         congressCode: UUID
     ): ParticipantCongressJpaEntity?
+
+    @Query(
+        """
+        SELECT pc
+        FROM ParticipantCongressJpaEntity pc
+
+        JOIN FETCH pc.participant p
+        JOIN FETCH p.person person
+
+        WHERE pc.congress.code = :congressCode
+
+        ORDER BY
+            person.paternalSurname,
+            person.maternalSurname,
+            person.names
+        """
+    )
+    fun findAllByCongressCodeWithPerson(
+        @Param("congressCode")
+        congressCode: UUID
+    ): List<ParticipantCongressJpaEntity>
 }

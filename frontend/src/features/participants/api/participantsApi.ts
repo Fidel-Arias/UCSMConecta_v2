@@ -141,4 +141,13 @@ export const participantsApi = {
     );
     return response.data;
   },
+
+  // ZIP con el código QR de cada participante, con su nombre (opcionalmente solo los de un estado)
+  async downloadQrZip(congressCode: string, status?: ParticipantCongressStatus): Promise<Blob> {
+    const response = await apiClient.get<Blob>(
+      `/api/v2/congresses/${congressCode}/participants/qr-zip`,
+      { params: { status }, responseType: 'blob' }
+    );
+    return response.data;
+  },
 };
