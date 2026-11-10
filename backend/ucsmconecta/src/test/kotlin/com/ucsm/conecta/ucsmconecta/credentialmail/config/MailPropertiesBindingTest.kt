@@ -25,16 +25,20 @@ class MailPropertiesBindingTest {
     fun `los proveedores van en orden de preferencia con sus servidores y cuotas`() {
         val providers = bind().providers
 
-        assertEquals(listOf("brevo", "mailrelay", "resend", "smtp2go", "mailjet"), providers.map { it.key })
+        assertEquals(listOf("brevo", "resend", "smtp2go", "mailjet"), providers.map { it.key })
         val byKey = providers.associateBy { it.key }
         assertEquals("smtp-relay.brevo.com", byKey.getValue("brevo").host)
         assertEquals(300, byKey.getValue("brevo").dailyLimit)
         assertEquals("smtp.resend.com", byKey.getValue("resend").host)
         assertEquals("resend", byKey.getValue("resend").username)
         assertEquals(100, byKey.getValue("resend").dailyLimit)
-        assertEquals(587, byKey.getValue("mailrelay").port)
         assertEquals("mail.smtp2go.com", byKey.getValue("smtp2go").host)
         assertEquals("in-v3.mailjet.com", byKey.getValue("mailjet").host)
+    }
+
+    @Test
+    fun `el enlace de iOS viene configurado por defecto`() {
+        assertEquals("https://student.ucsmconecta.org.pe", bind().iosUrl)
     }
 
     @Test
@@ -45,9 +49,9 @@ class MailPropertiesBindingTest {
     @Test
     fun `un proveedor sin servidor no es utilizable aunque tenga claves`() {
         val sinServidor = MailProviderProperties(
-            key = "mailrelay", name = "Mailrelay", host = "", username = "u", password = "p", dailyLimit = 100, enabled = true
+            key = "otro", name = "Otro", host = "", username = "u", password = "p", dailyLimit = 100, enabled = true
         )
         assertFalse(sinServidor.usable)
-        assertTrue(sinServidor.copy(host = "cuenta.ip-zone.com").usable)
+        assertTrue(sinServidor.copy(host = "smtp.ejemplo.com").usable)
     }
 }

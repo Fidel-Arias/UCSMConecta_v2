@@ -26,6 +26,7 @@ data class MailProperties(
     val eventDate: String = "",
     val eventPlace: String = "",
     val apkUrl: String = "",
+    val iosUrl: String = "",
     val videoUrl: String = "",
     val contactEmail: String = "",
     val facebookUrl: String = "",

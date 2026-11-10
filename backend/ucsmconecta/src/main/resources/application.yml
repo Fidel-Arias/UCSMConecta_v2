@@ -79,6 +79,7 @@ app:
     event-date: ${MAIL_EVENT_DATE:}
     event-place: ${MAIL_EVENT_PLACE:}
     apk-url: ${MAIL_APK_URL:}
+    ios-url: ${MAIL_IOS_URL:https://student.ucsmconecta.org.pe}
     video-url: ${MAIL_VIDEO_URL:https://drive.google.com/file/d/1sVzvMwwLjIxB8k2NkrJO9XcAsQMCk_to/view?usp=sharing}
     contact-email: ${MAIL_CONTACT_EMAIL:}
     facebook-url: ${MAIL_FACEBOOK_URL:}
@@ -93,15 +94,6 @@ app:
         password: ${BREVO_SMTP_KEY:}
         daily-limit: ${BREVO_DAILY_LIMIT:300}
         enabled: ${BREVO_ENABLED:true}
-      # El servidor SMTP de Mailrelay es propio de cada cuenta (se copia desde su panel)
-      - key: mailrelay
-        name: Mailrelay
-        host: ${MAILRELAY_HOST:}
-        port: ${MAILRELAY_PORT:587}
-        username: ${MAILRELAY_USER:}
-        password: ${MAILRELAY_PASSWORD:}
-        daily-limit: ${MAILRELAY_DAILY_LIMIT:1000}
-        enabled: ${MAILRELAY_ENABLED:false}
       - key: resend
         name: Resend
         host: smtp.resend.com
