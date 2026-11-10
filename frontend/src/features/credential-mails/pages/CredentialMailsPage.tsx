@@ -436,7 +436,7 @@ export const CredentialMailsPage: React.FC = () => {
 
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Disponibles hoy: <span className="font-bold text-slate-800 dark:text-slate-100">{quota.remaining}</span>. Los
-            límites son los del plan gratuito de cada proveedor y se reinician cada día.
+            límites son los configurados para cada proveedor y se reinician cada día.
           </p>
         </section>
 

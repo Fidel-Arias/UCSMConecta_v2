@@ -1,6 +1,6 @@
 export type CredentialMailStatus = 'PENDING' | 'SENDING' | 'SENT' | 'FAILED';
 
-/** Cuota diaria de un proveedor de correo (plan gratuito). */
+/** Cuota diaria configurada para un proveedor de correo. */
 export interface MailProviderQuota {
   key: string;
   name: string;
