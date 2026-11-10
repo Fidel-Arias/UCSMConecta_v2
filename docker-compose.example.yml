@@ -90,6 +90,21 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       APP_FRONTEND_URL: ${APP_FRONTEND_URL:-https://ucsmconecta.org.pe/dashboard}
+      # Envío de credenciales por correo (claves SMTP: solo aquí, nunca en git)
+      MAIL_FROM: info@[domain]
+      BREVO_SMTP_USER: ${BREVO_SMTP_USER:-}
+      BREVO_SMTP_KEY: ${BREVO_SMTP_KEY:-}
+      MAILJET_ENABLED: ${MAILJET_ENABLED:-false}
+      MAILJET_API_KEY: ${MAILJET_API_KEY:-}
+      MAILJET_SECRET_KEY: ${MAILJET_SECRET_KEY:-}
+      MAIL_EVENT_DATE: ${MAIL_EVENT_DATE:-}
+      MAIL_EVENT_PLACE: ${MAIL_EVENT_PLACE:-}
+      MAIL_APK_URL: ${MAIL_APK_URL:-}
+      MAIL_VIDEO_URL: ${MAIL_VIDEO_URL:-}
+      MAIL_CONTACT_EMAIL: ${MAIL_CONTACT_EMAIL:-}
+      MAIL_FACEBOOK_URL: ${MAIL_FACEBOOK_URL:-}
+      MAIL_INSTAGRAM_URL: ${MAIL_INSTAGRAM_URL:-}
+      MAIL_WEBSITE_URL: ${MAIL_WEBSITE_URL:-}
       DB_URL: jdbc:postgresql://ucsmconecta_db:5432/${POSTGRES_DB:-ucsmconecta_db}
       DB_USERNAME: ${POSTGRES_USER:-appucsm}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}

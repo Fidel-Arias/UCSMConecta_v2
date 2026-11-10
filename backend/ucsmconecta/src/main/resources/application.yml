@@ -68,6 +68,36 @@ app:
   timezone: America/Lima
   qr:
     storage-dir: ${QR_STORAGE_DIRECTORY:/var/ucsmconecta/qrcodes}
+  # Envío de credenciales por correo. Las claves SMTP solo van como variables de entorno.
+  mail:
+    from: ${MAIL_FROM:info@ucsmconecta.org.pe}
+    from-name: ${MAIL_FROM_NAME:UCSMConecta}
+    reply-to: ${MAIL_REPLY_TO:}
+    event-date: ${MAIL_EVENT_DATE:}
+    event-place: ${MAIL_EVENT_PLACE:}
+    apk-url: ${MAIL_APK_URL:}
+    video-url: ${MAIL_VIDEO_URL:}
+    contact-email: ${MAIL_CONTACT_EMAIL:}
+    facebook-url: ${MAIL_FACEBOOK_URL:}
+    instagram-url: ${MAIL_INSTAGRAM_URL:}
+    website-url: ${MAIL_WEBSITE_URL:}
+    providers:
+      - key: brevo
+        name: Brevo
+        host: smtp-relay.brevo.com
+        port: 587
+        username: ${BREVO_SMTP_USER:}
+        password: ${BREVO_SMTP_KEY:}
+        daily-limit: ${BREVO_DAILY_LIMIT:300}
+        enabled: ${BREVO_ENABLED:true}
+      - key: mailjet
+        name: Mailjet
+        host: in-v3.mailjet.com
+        port: 587
+        username: ${MAILJET_API_KEY:}
+        password: ${MAILJET_SECRET_KEY:}
+        daily-limit: ${MAILJET_DAILY_LIMIT:200}
+        enabled: ${MAILJET_ENABLED:false}
 
 logging:
   level:
