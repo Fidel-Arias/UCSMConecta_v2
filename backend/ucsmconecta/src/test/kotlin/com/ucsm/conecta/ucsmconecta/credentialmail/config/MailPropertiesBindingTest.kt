@@ -28,7 +28,7 @@ class MailPropertiesBindingTest {
         assertEquals(listOf("brevo", "resend", "mailjet"), providers.map { it.key })
         val byKey = providers.associateBy { it.key }
         assertEquals("smtp-relay.brevo.com", byKey.getValue("brevo").host)
-        assertEquals(300, byKey.getValue("brevo").dailyLimit)
+        assertEquals(2000, byKey.getValue("brevo").dailyLimit)
         assertEquals("smtp.resend.com", byKey.getValue("resend").host)
         assertEquals("resend", byKey.getValue("resend").username)
         assertEquals(100, byKey.getValue("resend").dailyLimit)
