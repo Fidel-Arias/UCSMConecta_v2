@@ -118,6 +118,13 @@ class SecurityConfig(
                 ).permitAll()
 
                 /*
+                 * Descargas públicas (APK de la app para los participantes).
+                 */
+                it.requestMatchers(
+                    "/api/v2/public/**"
+                ).permitAll()
+
+                /*
                  * Endpoint para obtener CSRF.
                  */
                 it.requestMatchers(

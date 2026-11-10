@@ -10,6 +10,7 @@ import com.ucsm.conecta.ucsmconecta.credentialmail.api.dto.SendCredentialMailsRe
 import com.ucsm.conecta.ucsmconecta.credentialmail.config.MailProperties
 import com.ucsm.conecta.ucsmconecta.credentialmail.infraestructure.CredentialMailRepository
 import com.ucsm.conecta.ucsmconecta.credentialmail.infraestructure.MailTarget
+import com.ucsm.conecta.ucsmconecta.participantcongress.application.QrGeneratorService
 import com.ucsm.conecta.ucsmconecta.shared.api.PageResponse
 import com.ucsm.conecta.ucsmconecta.shared.exception.BusinessRuleException
 import com.ucsm.conecta.ucsmconecta.shared.exception.ResourceNotFoundException
@@ -29,6 +30,7 @@ class CredentialMailService(
     private val repository: CredentialMailRepository,
     private val renderer: CredentialMailRenderer,
     private val sender: CredentialMailSender,
+    private val qrGeneratorService: QrGeneratorService,
     private val props: MailProperties,
     @Qualifier("mailTaskExecutor") private val executor: Executor
 ) {
@@ -172,9 +174,14 @@ class CredentialMailService(
         val available = props.providers.filter { it.usable && sender.isUsable(it.key) }.map { it.key }
         jobs.forEachIndexed { i, (target, providerKey) ->
             try {
-                val mail = renderer.render(target.names, target.email)
+                // El QR existente en disco; si falta, el servicio genera uno válido con el código de inscripción
+                val qr = runCatching { qrGeneratorService.getQrImageBytes(target.registrationCode) }
+                    .onFailure { log.warn("No se pudo obtener el QR de {}: {}", target.registrationCode, it.message) }
+                    .getOrNull()
+                val mail = renderer.render(target.names, target.email, hasQr = qr != null)
+                val qrName = CredentialMailSender.qrFileName(target.names)
                 val usedProvider = CredentialMailFailover.send(providerKey, available) {
-                    sender.send(it, target.email, mail)
+                    sender.send(it, target.email, mail, qr, qrName)
                 }
                 repository.markSent(target.participantCongressId, usedProvider)
             } catch (e: Exception) {
