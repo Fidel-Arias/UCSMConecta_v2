@@ -17,6 +17,7 @@ import { AdminsPage } from '../features/admins/pages/AdminsPage';
 import { ReportsPage } from '../features/reports/pages/ReportsPage';
 import { CommentsPage } from '../features/comments/pages/CommentsPage';
 import { CredentialMailsPage } from '../features/credential-mails/pages/CredentialMailsPage';
+import { QrIdentifyPage } from '../features/qr-identify/pages/QrIdentifyPage';
 import { PresentationRegistrationsPage } from '../features/presentation-registrations/pages/PresentationRegistrationsPage';
 
 export const AppRoutes: React.FC = () => {
@@ -53,6 +54,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="comments" element={<RequireAuth allowedRoles={['SUPER_ADMIN', 'ADMIN']}><CommentsPage /></RequireAuth>} />
           <Route path="reports" element={<ReportsPage />} />
           <Route path="audit" element={<AuditPage />} />
+          <Route path="qr-identify" element={<RequireAuth allowedRoles={['SUPER_ADMIN']}><QrIdentifyPage /></RequireAuth>} />
           <Route path="admins" element={<RequireAuth allowedRoles={['SUPER_ADMIN']}><AdminsPage /></RequireAuth>} />
         </Route>
 
