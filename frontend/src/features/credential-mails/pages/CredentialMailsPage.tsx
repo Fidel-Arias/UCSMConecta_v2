@@ -231,10 +231,10 @@ export const CredentialMailsPage: React.FC = () => {
     setBusyRow(row.registrationCode);
     try {
       await credentialMailsApi.resend(congressCode, row.registrationCode);
-      showToast(`Reenvío en cola para ${row.fullName}.`);
+      showToast(`${row.status === 'PENDING' ? 'Envío' : 'Reenvío'} en cola para ${row.fullName}.`);
       await load(false);
     } catch {
-      showToast('No se pudo reenviar el correo.', true);
+      showToast('No se pudo enviar el correo.', true);
     } finally {
       setBusyRow(null);
     }
@@ -569,7 +569,7 @@ export const CredentialMailsPage: React.FC = () => {
                     <td className="p-4 text-slate-600 dark:text-slate-300">{row.provider ?? '—'}</td>
                     <td className="p-4 text-slate-600 dark:text-slate-300 tabular-nums">{formatSentAt(row.sentAt)}</td>
                     <td className="p-4 text-right">
-                      {(row.status === 'FAILED' || row.status === 'SENT') && (
+                      {row.status !== 'SENDING' && (
                         <button
                           type="button"
                           disabled={isDemo || busyRow === row.registrationCode || !row.email}
@@ -578,10 +578,12 @@ export const CredentialMailsPage: React.FC = () => {
                         >
                           {busyRow === row.registrationCode ? (
                             <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : row.status === 'PENDING' ? (
+                            <Send className="w-3 h-3" />
                           ) : (
                             <RotateCcw className="w-3 h-3" />
                           )}
-                          Reenviar
+                          {row.status === 'PENDING' ? 'Enviar' : 'Reenviar'}
                         </button>
                       )}
                     </td>
