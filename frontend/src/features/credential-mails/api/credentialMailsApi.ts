@@ -5,6 +5,7 @@ import type {
   CredentialMailItem,
   CredentialMailStatus,
   CredentialMailSummary,
+  MailProviderCheck,
   SendCredentialMailsRequest,
   SendCredentialMailsResponse,
 } from '../types/credentialMailTypes';
@@ -31,6 +32,12 @@ export const credentialMailsApi = {
 
   async send(congressCode: string, body: SendCredentialMailsRequest): Promise<SendCredentialMailsResponse> {
     const { data } = await apiClient.post<SendCredentialMailsResponse>(`${base(congressCode)}/send`, body);
+    return data;
+  },
+
+  /** Conecta y autentica con el proveedor sin enviar ningún correo. */
+  async checkProvider(congressCode: string, providerKey: string): Promise<MailProviderCheck> {
+    const { data } = await apiClient.post<MailProviderCheck>(`${base(congressCode)}/providers/${providerKey}/check`);
     return data;
   },
 
