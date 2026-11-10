@@ -189,14 +189,15 @@ class CredentialMailRepository(
         )
     }
 
-    fun markSent(participantCongressId: Long) {
+    fun markSent(participantCongressId: Long, provider: String) {
         jdbc.update(
             """
             UPDATE ucsm.credential_mail
-               SET status = 'SENT', sent_at = now(), attempts = attempts + 1, last_error = NULL, updated_at = now()
+               SET status = 'SENT', provider = :provider, sent_at = now(), attempts = attempts + 1,
+                   last_error = NULL, updated_at = now()
              WHERE participant_congress_id = :id
             """.trimIndent(),
-            mapOf("id" to participantCongressId)
+            mapOf("id" to participantCongressId, "provider" to provider)
         )
     }
 

@@ -45,3 +45,8 @@ data class SendCredentialMailsResponse(
     val queued: Int,
     val remainingToday: Int
 )
+
+data class MailProviderCheckResponse(
+    val ok: Boolean,
+    val message: String
+)
