@@ -81,12 +81,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     { label: 'Ponencias & Salas', path: '/sessions', icon: Presentation },
     { label: 'Inscripción a Ponencias', path: '/presentation-registrations', icon: UserX },
     { label: 'Asistencia & QRs', path: '/attendance', icon: CheckCircle2 },
+    { label: 'Identificar QR', path: '/qr-identify', icon: ScanQrCode },
     { label: 'Comentarios', path: '/comments', icon: MessageSquare },
     { label: 'Reportes', path: '/reports', icon: BarChart3 },
     { label: 'Importación Masiva', path: '/participants/import', icon: FileSpreadsheet },
     { label: 'Envío de Credenciales', path: '/credential-mails', icon: Mail },
     { label: 'Auditoría', path: '/audit', icon: ShieldCheck },
-    ...(isSuperAdmin ? [{ label: 'Identificar QR', path: '/qr-identify', icon: ScanQrCode }] : []),
     ...(isSuperAdmin ? [{ label: 'Administradores', path: '/admins', icon: UserCheck }] : []),
   ];
 

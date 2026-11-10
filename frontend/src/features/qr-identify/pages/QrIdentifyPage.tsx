@@ -30,11 +30,11 @@ export const QrIdentifyPage: React.FC = () => {
       <div className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#3EC4AB] tracking-wider uppercase mb-1">
           <ShieldCheck className="w-4 h-4" />
-          <span>Solo Super Administrador</span>
+          <span>Super Administrador y administradores de congreso</span>
         </div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Identificar QR</h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
-          Escanea un código QR para saber a quién pertenece. Solo se muestra el nombre.
+          Escanea un código QR para saber a quién pertenece. Solo se muestra el nombre, y solo de participantes de tus congresos.
         </p>
       </div>
 
@@ -87,7 +87,7 @@ export const QrIdentifyPage: React.FC = () => {
                 <UserX className="w-8 h-8" />
               </div>
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                Este código QR no pertenece a ningún participante.
+                Este código QR no pertenece a ningún participante de tus congresos.
               </p>
             </>
           )}
