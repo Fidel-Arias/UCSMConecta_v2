@@ -50,19 +50,18 @@ class CredentialMailSenderTest {
     }
 
     @Test
-    fun `incrusta el QR en el cuerpo y lo adjunta como imagen`() {
+    fun `incrusta el QR en el cuerpo sin adjuntarlo`() {
         val sender = CredentialMailSender(MailProperties())
         val message = sender.buildMessage(
             JavaMailSenderImpl(),
             "estudiante@gmail.com",
             RenderedMail("Asunto", "<img src=\"cid:qr\">", "texto"),
-            byteArrayOf(1, 2, 3),
-            "QR-Ana.png"
+            byteArrayOf(1, 2, 3)
         )
         message.saveChanges()
 
         assertTrue(inlineIds(message).any { it.contains("qr") })
-        assertEquals(listOf("QR-Ana.png"), attachmentNames(message))
+        assertEquals(emptyList(), attachmentNames(message))
     }
 
     @Test
@@ -71,12 +70,6 @@ class CredentialMailSenderTest {
         val message = sender.buildMessage(JavaMailSenderImpl(), "a@b.com", RenderedMail("Asunto", "<p>x</p>", "x"))
         message.saveChanges()
         assertEquals(emptyList(), attachmentNames(message))
-    }
-
-    @Test
-    fun `el nombre del archivo del QR es seguro y sin tildes`() {
-        assertEquals("QR-Jose-Nunez.png", CredentialMailSender.qrFileName("JOSÉ  NÚÑEZ"))
-        assertEquals("QR-UCSMConecta.png", CredentialMailSender.qrFileName("???"))
     }
 
     @Test

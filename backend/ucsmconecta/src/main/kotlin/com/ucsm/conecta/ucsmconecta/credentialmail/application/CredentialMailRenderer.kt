@@ -49,7 +49,7 @@ class CredentialMailRenderer(
         appendLine("Tus datos de acceso a la app:")
         appendLine("Usuario: $email")
         appendLine("Contraseña: tu número de DNI")
-        if (hasQr) appendLine("Tu código QR de acceso va adjunto a este correo (también está en la sección Perfil de la app).")
+        if (hasQr) appendLine("Tu código QR de acceso aparece en este correo (también está en la sección Perfil de la app).")
         if (props.apkUrl.isNotBlank()) {
             appendLine()
             appendLine("Descarga la app (Android): ${props.apkUrl.trim()}")
@@ -65,7 +65,7 @@ class CredentialMailRenderer(
     }
 
     companion object {
-        const val SUBJECT = "¡Bienvenido a la XXXIII JIIS! Tus datos de acceso a la app"
+        const val SUBJECT = "Bienvenido a la XXXIII JIIS: tus datos de acceso a la app"
 
         /** "ESTEPHANY VALERIA" -> "Estephany Valeria" */
         fun titleCase(raw: String): String =
