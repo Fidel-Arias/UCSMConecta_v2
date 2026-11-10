@@ -73,6 +73,16 @@ class CredentialMailRendererTest {
     }
 
     @Test
+    fun `incluye el enlace para quienes usan iOS`() {
+        val mail = renderer(MailProperties(iosUrl = "https://student.ucsmconecta.org.pe")).render("Ana", "ana@mail.com")
+
+        assertTrue(mail.html.contains("Si eres iOS puedes ingresar a este link"))
+        assertTrue(mail.html.contains("href=\"https://student.ucsmconecta.org.pe\""))
+        assertTrue(mail.text.contains("Si eres iOS puedes ingresar a este link: https://student.ucsmconecta.org.pe"))
+        assertFalse(renderer().render("Ana", "ana@mail.com").html.contains("Si eres iOS"))
+    }
+
+    @Test
     fun `escapa el HTML del nombre`() {
         val html = renderer().render("<script>alert(1)</script>", "x@y.com").html
         assertFalse(html.contains("<script>alert"))
