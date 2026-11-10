@@ -595,4 +595,42 @@ class ParticipantCongressService(
         val bytes = getQrImageBytes(congressCode, registrationCode)
         return org.springframework.core.io.ByteArrayResource(bytes)
     }
+
+    /**
+     * ZIP con el QR de cada participante del congreso, nombrado con su nombre. Con [status] solo incluye
+     * a los participantes en ese estado. Quienes no tienen QR configurado se omiten y se listan en LEEME.txt.
+     */
+    @Transactional(readOnly = true)
+    fun exportQrZip(
+        congressCode: UUID,
+        status: ParticipantCongressStatus?
+    ): ByteArray {
+        congressRepository.findByCodeWithProfessionalSchool(congressCode)
+            ?: throw ResourceNotFoundException(
+                errorCode = "CONGRESS_NOT_FOUND",
+                message = "Congreso no encontrado"
+            )
+
+        val registrations = participantCongressRepository
+            .findAllByCongressCodeWithPerson(congressCode)
+            .filter { status == null || it.status == status }
+
+        fun fullName(pc: ParticipantCongressJpaEntity): String {
+            val person = pc.participant.person
+            return listOfNotNull(person.names, person.paternalSurname, person.maternalSurname).joinToString(" ")
+        }
+
+        val (withQr, withoutQr) = registrations.partition { it.qrTokenHash != null }
+
+        return QrZipExporter.zip(
+            entries = withQr.map {
+                QrZipEntry(
+                    fullName = fullName(it),
+                    documentNumber = it.participant.person.documentNumber,
+                    png = qrGeneratorService.getQrImageBytes(it.code)
+                )
+            },
+            skipped = withoutQr.map { fullName(it) }
+        )
+    }
 }
