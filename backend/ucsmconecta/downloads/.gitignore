@@ -1,0 +1,2 @@
+# El APK no se versiona (pesa ~27 MB): se copia al servidor en esta carpeta
+*.apk
