@@ -94,7 +94,8 @@ app:
         port: 587
         username: ${BREVO_SMTP_USER:}
         password: ${BREVO_SMTP_KEY:}
-        daily-limit: ${BREVO_DAILY_LIMIT:300}
+        # Plan de pago (5.000 correos al mes, sin tope diario): este tope solo evita envíos masivos por error
+        daily-limit: ${BREVO_DAILY_LIMIT:2000}
         enabled: ${BREVO_ENABLED:true}
       - key: resend
         name: Resend
