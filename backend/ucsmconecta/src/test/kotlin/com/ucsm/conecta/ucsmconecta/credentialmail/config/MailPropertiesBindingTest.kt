@@ -9,6 +9,7 @@ import org.springframework.core.io.ClassPathResource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** Verifica que el application.yml real se lee bien: orden, servidores y que sin claves nada queda activo. */
 class MailPropertiesBindingTest {
@@ -24,17 +25,29 @@ class MailPropertiesBindingTest {
     fun `los proveedores van en orden de preferencia con sus servidores y cuotas`() {
         val providers = bind().providers
 
-        assertEquals(listOf("brevo", "smtp2go", "mailjet"), providers.map { it.key })
-        assertEquals("smtp-relay.brevo.com", providers[0].host)
-        assertEquals(300, providers[0].dailyLimit)
-        assertEquals("mail.smtp2go.com", providers[1].host)
-        assertEquals(2525, providers[1].port)
-        assertEquals(200, providers[1].dailyLimit)
-        assertEquals("in-v3.mailjet.com", providers[2].host)
+        assertEquals(listOf("brevo", "mailrelay", "resend", "smtp2go", "mailjet"), providers.map { it.key })
+        val byKey = providers.associateBy { it.key }
+        assertEquals("smtp-relay.brevo.com", byKey.getValue("brevo").host)
+        assertEquals(300, byKey.getValue("brevo").dailyLimit)
+        assertEquals("smtp.resend.com", byKey.getValue("resend").host)
+        assertEquals("resend", byKey.getValue("resend").username)
+        assertEquals(100, byKey.getValue("resend").dailyLimit)
+        assertEquals(587, byKey.getValue("mailrelay").port)
+        assertEquals("mail.smtp2go.com", byKey.getValue("smtp2go").host)
+        assertEquals("in-v3.mailjet.com", byKey.getValue("mailjet").host)
     }
 
     @Test
     fun `sin claves ningun proveedor se considera utilizable`() {
         assertFalse(bind().providers.any { it.usable })
+    }
+
+    @Test
+    fun `un proveedor sin servidor no es utilizable aunque tenga claves`() {
+        val sinServidor = MailProviderProperties(
+            key = "mailrelay", name = "Mailrelay", host = "", username = "u", password = "p", dailyLimit = 100, enabled = true
+        )
+        assertFalse(sinServidor.usable)
+        assertTrue(sinServidor.copy(host = "cuenta.ip-zone.com").usable)
     }
 }
