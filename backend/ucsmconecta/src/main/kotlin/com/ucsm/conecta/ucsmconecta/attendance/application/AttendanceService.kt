@@ -122,6 +122,21 @@ class AttendanceService(
             }
         }
 
+        // Misma regla que en refrigerios: una cuenta inactiva no registra asistencia
+        if (!participantCongress.participant.isActive) {
+            throw BusinessRuleException(
+                errorCode = "PARTICIPANT_INACTIVE",
+                message = "El participante se encuentra inactivo"
+            )
+        }
+
+        if (!participantCongress.participant.person.isActive) {
+            throw BusinessRuleException(
+                errorCode = "PERSON_INACTIVE",
+                message = "La persona asociada se encuentra inactiva"
+            )
+        }
+
         val registrationId =
             requireNotNull(
                 registration.id
