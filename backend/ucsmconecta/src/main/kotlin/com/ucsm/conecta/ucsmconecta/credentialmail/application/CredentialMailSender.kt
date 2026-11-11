@@ -17,16 +17,16 @@ class CredentialMailSender(
 ) {
 
     private val headerImage: ByteArray =
-        ClassPathResource("mail/encabezado-jinis.png").inputStream.use { it.readBytes() }
+        ClassPathResource("mail/encabezado-jinis.jpg").inputStream.use { it.readBytes() }
 
     private val senders: Map<String, JavaMailSenderImpl> =
         props.providers.filter { it.usable }.associate { it.key to smtpSender(it) }
 
     fun isUsable(providerKey: String): Boolean = providerKey in senders
 
-    fun send(providerKey: String, to: String, mail: RenderedMail, qrPng: ByteArray? = null, qrFileName: String = "QR-UCSMConecta.png") {
+    fun send(providerKey: String, to: String, mail: RenderedMail, qrPng: ByteArray? = null) {
         val sender = senders[providerKey] ?: error("Proveedor de correo no disponible: $providerKey")
-        sender.send(buildMessage(sender, to, mail, qrPng, qrFileName))
+        sender.send(buildMessage(sender, to, mail, qrPng))
     }
 
     /** Se conecta y se autentica con el proveedor sin enviar ningún correo. */
@@ -39,8 +39,7 @@ class CredentialMailSender(
         sender: JavaMailSender,
         to: String,
         mail: RenderedMail,
-        qrPng: ByteArray? = null,
-        qrFileName: String = "QR-UCSMConecta.png"
+        qrPng: ByteArray? = null
     ): MimeMessage {
         val message = sender.createMimeMessage()
         val helper = MimeMessageHelper(message, true, "UTF-8")
@@ -49,11 +48,10 @@ class CredentialMailSender(
         helper.setTo(to)
         helper.setSubject(mail.subject)
         helper.setText(mail.text, mail.html)
-        helper.addInline("encabezado", ByteArrayResource(headerImage), "image/png")
+        helper.addInline("encabezado", ByteArrayResource(headerImage), "image/jpeg")
         if (qrPng != null) {
-            // Se ve dentro del correo y además va como archivo para guardarlo en la galería
+            // Solo incrustado: sin adjunto el correo pesa menos y los filtros lo puntúan mejor
             helper.addInline("qr", ByteArrayResource(qrPng), "image/png")
-            helper.addAttachment(qrFileName, ByteArrayResource(qrPng), "image/png")
         }
         return message
     }
@@ -72,17 +70,6 @@ class CredentialMailSender(
             put("mail.smtp.connectiontimeout", "10000")
             put("mail.smtp.timeout", "20000")
             put("mail.smtp.writetimeout", "20000")
-        }
-    }
-
-    companion object {
-        /** "ESTEPHANY VALERIA" -> "QR-Estephany-Valeria.png" (solo letras y números, sin tildes). */
-        fun qrFileName(names: String): String {
-            val slug = java.text.Normalizer.normalize(CredentialMailRenderer.titleCase(names), java.text.Normalizer.Form.NFD)
-                .replace(Regex("\\p{M}+"), "")
-                .replace(Regex("[^A-Za-z0-9]+"), "-")
-                .trim('-')
-            return if (slug.isEmpty()) "QR-UCSMConecta.png" else "QR-$slug.png"
         }
     }
 }
