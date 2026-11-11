@@ -25,6 +25,7 @@ import com.ucsm.conecta.ucsmconecta.refreshment.domain.RefreshmentStatus
 import com.ucsm.conecta.ucsmconecta.refreshment.infraestructure.persistence.RefreshmentJpaEntity
 import com.ucsm.conecta.ucsmconecta.refreshment.infraestructure.persistence.RefreshmentJpaRepository
 import com.ucsm.conecta.ucsmconecta.location.infraestructure.persistence.LocationJpaRepository
+import com.ucsm.conecta.ucsmconecta.timeblock.infraestructure.persistence.TimeBlockJpaEntity
 import com.ucsm.conecta.ucsmconecta.timeblock.infraestructure.persistence.TimeBlockJpaRepository
 import com.ucsm.conecta.ucsmconecta.identity.role.infraestructure.persistence.RoleJpaRepository
 import com.ucsm.conecta.ucsmconecta.identity.role.infraestructure.persistence.UserRoleJpaEntity
@@ -294,6 +295,27 @@ class CollaboratorService(
         return null
     }
 
+    /**
+     * Si el bloque tiene una sola ponencia activa no hay nada que elegir: la inscripción no se exige
+     * y se crea aquí para que la asistencia siga colgando de una inscripción (reportes, aforo).
+     */
+    private fun autoRegisterIfSingleSession(
+        participantCongress: ParticipantCongressJpaEntity,
+        timeBlock: TimeBlockJpaEntity
+    ): PresentationRegistrationJpaEntity? {
+        val sessions = presentationSessionRepository.findActiveByTimeBlockIdWithDetails(timeBlock.id!!)
+        if (sessions.size != 1) return null
+        return presentationRegistrationRepository.save(
+            PresentationRegistrationJpaEntity(
+                code = uuidV7Generator.generate(),
+                participantCongress = participantCongress,
+                presentationSession = sessions.single(),
+                timeBlock = timeBlock,
+                status = PresentationRegistrationStatus.ACTIVE
+            )
+        )
+    }
+
     @Transactional
     fun registrarAsistencia(
         request: DataRequestAsistencia
@@ -319,6 +341,12 @@ class CollaboratorService(
                 )
             }
 
+            if (!participantCongress.participant.isActive || !person.isActive) {
+                return DataResponseCollaborator(
+                    error = "El participante ${person.names} ${person.paternalSurname} se encuentra inactivo."
+                )
+            }
+
             // 3. Buscar Bloque Horario
             val timeBlock = timeBlockRepository.findById(request.bloqueId).orElse(null)
                 ?: return DataResponseCollaborator(error = "El bloque horario seleccionado no existe.")
@@ -328,7 +356,8 @@ class CollaboratorService(
                 participantCongress.id!!,
                 timeBlock.id!!,
                 PresentationRegistrationStatus.ACTIVE
-            ) ?: return DataResponseCollaborator(
+            ) ?: autoRegisterIfSingleSession(participantCongress, timeBlock)
+              ?: return DataResponseCollaborator(
                 error = "El participante ${person.names} ${person.paternalSurname} no se encuentra inscrito en ninguna ponencia de este bloque horario."
             )
 
