@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.web.servlet.resource.NoResourceFoundException
 import java.time.Instant
 
 @RestControllerAdvice
@@ -296,6 +297,17 @@ class GlobalExceptionHandler {
                 request
         )
     }
+
+    /*
+     * Un archivo estático que no existe (favicon, fuentes...) es un 404 sin cuerpo.
+     * Con el cuerpo ApiError, Spring fallaba al escribirlo por el Content-Type del archivo (woff2, ico)
+     * y respondía 500.
+     */
+    @ExceptionHandler(
+        NoResourceFoundException::class
+    )
+    fun handleNoResource(): ResponseEntity<Void> =
+        ResponseEntity.notFound().build()
 
     @ExceptionHandler(
         Exception::class
