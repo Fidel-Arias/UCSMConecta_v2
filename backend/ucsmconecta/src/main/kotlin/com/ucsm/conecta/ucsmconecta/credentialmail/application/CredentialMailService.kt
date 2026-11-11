@@ -179,9 +179,8 @@ class CredentialMailService(
                     .onFailure { log.warn("No se pudo obtener el QR de {}: {}", target.registrationCode, it.message) }
                     .getOrNull()
                 val mail = renderer.render(target.names, target.email, hasQr = qr != null)
-                val qrName = CredentialMailSender.qrFileName(target.names)
                 val usedProvider = CredentialMailFailover.send(providerKey, available) {
-                    sender.send(it, target.email, mail, qr, qrName)
+                    sender.send(it, target.email, mail, qr)
                 }
                 repository.markSent(target.participantCongressId, usedProvider)
             } catch (e: Exception) {
