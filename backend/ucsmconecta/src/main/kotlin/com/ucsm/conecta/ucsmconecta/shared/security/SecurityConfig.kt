@@ -131,7 +131,8 @@ class SecurityConfig(
                  * Endpoint para obtener CSRF.
                  */
                 it.requestMatchers(
-                    "/api/v2/auth/csrf"
+                    "/api/v2/auth/csrf",
+                    "/api/v2/auth/change-password"
                 ).permitAll()
 
                 /*

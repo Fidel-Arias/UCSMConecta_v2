@@ -52,6 +52,22 @@ export const portalApi = {
   },
 
   /**
+   * Cambio de contraseña sin haber iniciado sesión: se prueba la identidad con la contraseña actual.
+   * POST /api/v2/auth/change-password (204 si sale bien; 400 con el motivo; 429 si la cuenta está bloqueada 1 minuto)
+   */
+  async changePassword(data: {
+    username: string;
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }): Promise<void> {
+    await apiClient.post('/api/v2/auth/change-password', {
+      ...data,
+      username: data.username.trim(),
+    });
+  },
+
+  /**
    * Cierra la sesión activa
    */
   async logout(): Promise<void> {
