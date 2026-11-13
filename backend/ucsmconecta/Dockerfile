@@ -30,7 +30,7 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 WORKDIR /app
 
 # Crear directorio para almacenamiento de códigos QR y asignar permisos
-RUN mkdir -p /var/ucsmconecta/qrcodes && chown -R appuser:appgroup /var/ucsmconecta/qrcodes /app
+RUN mkdir -p /var/ucsmconecta/qrcodes /var/ucsmconecta/keys && chown -R appuser:appgroup /var/ucsmconecta/qrcodes /var/ucsmconecta/keys /app
 
 # Copiar artifact generado desde la etapa de construcción
 COPY --from=builder --chown=appuser:appgroup /build/target/*.jar /app/app.jar
@@ -40,6 +40,6 @@ USER appuser
 
 EXPOSE 7550 8080
 
-VOLUME ["/var/ucsmconecta/qrcodes"]
+VOLUME ["/var/ucsmconecta/qrcodes", "/var/ucsmconecta/keys"]
 
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
