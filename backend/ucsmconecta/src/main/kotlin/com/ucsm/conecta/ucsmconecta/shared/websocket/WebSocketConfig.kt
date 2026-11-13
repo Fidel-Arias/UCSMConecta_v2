@@ -10,6 +10,9 @@ import org.springframework.messaging.simp.config.ChannelRegistration
 @Configuration
 @EnableWebSocketMessageBroker
 class WebSocketConfig(
+    private val allowedOrigins:
+    com.ucsm.conecta.ucsmconecta.shared.config.AllowedOrigins,
+
     private val congressWebSocketAuthorizationInterceptor:
     CongressWebSocketAuthorizationInterceptor
 ) : WebSocketMessageBrokerConfigurer {
@@ -47,7 +50,7 @@ class WebSocketConfig(
             "/ws"
         )
             .setAllowedOriginPatterns(
-                "*"
+                *allowedOrigins.patterns().toTypedArray()
             )
     }
 
