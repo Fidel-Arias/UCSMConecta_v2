@@ -38,8 +38,11 @@ class SecurityConfig(
     private val corsConfigurationSource:
     CorsConfigurationSource,
 
-    @Value("\${app.frontend-url:http://localhost:3000/dashboard}")
-    private val defaultFrontendSuccessUrl: String
+    private val loginSuccessHandler:
+    com.ucsm.conecta.ucsmconecta.shared.security.login.LoginSuccessHandler,
+
+    private val loginFailureHandler:
+    com.ucsm.conecta.ucsmconecta.shared.security.login.LoginFailureHandler
 
 ) {
 
@@ -161,8 +164,8 @@ class SecurityConfig(
                 form
                     .loginPage("/login")
                     .loginProcessingUrl("/login")
-                    .defaultSuccessUrl(defaultFrontendSuccessUrl, false)
-                    .failureUrl("/login?error=true")
+                    .successHandler(loginSuccessHandler)
+                    .failureHandler(loginFailureHandler)
                     .permitAll()
             }
 

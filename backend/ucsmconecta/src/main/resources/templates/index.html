@@ -27,6 +27,14 @@
             Credenciales inválidas. Por favor, verifica tu correo y contraseña.
           </div>
 
+          <div th:if="${param.locked}" class="cl-login08__error cl-login08__error--global" style="display: flex; margin: 0 0 16px 6px;">
+            Demasiados intentos fallidos. Espera 1 minuto e inténtalo de nuevo.
+          </div>
+
+          <div th:if="${param.changed}" class="cl-login08__error cl-login08__error--global" style="display: flex; margin: 0 0 16px 6px; color: #166534; background: #dcfce7; border-color: #86efac;">
+            Contraseña actualizada. Inicia sesión con tu nueva contraseña.
+          </div>
+
           <form class="cl-login08__form" th:action="@{/login}" action="/login" method="post" data-form novalidate>
             <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
             <div class="cl-login08__field" data-field>
@@ -54,6 +62,8 @@
               <label class="cl-login08__check"><input type="checkbox" name="remember"><span>Recordarme</span></label>
               <!--<a class="cl-login08__link" href="#">¿Olvidaste tu contraseña?</a>-->
             </div>
+
+            <p class="cl-login08__sub" style="margin: 6px 0 14px;">¿Tu contraseña es tu DNI? <a class="cl-login08__link" th:href="@{/login/change-password}" href="/login/change-password">Cámbiala aquí</a>.</p>
 
             <button class="cl-login08__submit" type="submit">¡Vamos allá! <span aria-hidden="true">&rarr;</span></button>
           </form>
