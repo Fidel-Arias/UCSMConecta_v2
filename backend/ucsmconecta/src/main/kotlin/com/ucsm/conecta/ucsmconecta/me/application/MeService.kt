@@ -13,8 +13,10 @@ import com.ucsm.conecta.ucsmconecta.congress.infraestructure.persistence.Congres
 import com.ucsm.conecta.ucsmconecta.shared.exception.ResourceNotFoundException
 import com.ucsm.conecta.ucsmconecta.timeblock.infraestructure.persistence.TimeBlockJpaRepository
 import org.springframework.security.core.Authentication
+import com.ucsm.conecta.ucsmconecta.shared.util.TtlCache
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import java.time.Duration
 import java.util.UUID
 
 @Service
@@ -47,6 +49,9 @@ class MeService(
     private val qrGeneratorService:
     com.ucsm.conecta.ucsmconecta.participantcongress.application.QrGeneratorService
 ) {
+
+    /** 15 s: los cambios del cronograma y los cupos se ven con ese retraso máximo. */
+    private val scheduleCache = TtlCache<UUID, List<MeScheduleResponse.DaySummary>>(Duration.ofSeconds(15))
 
     @Transactional(readOnly = true)
     fun getQrImageBytes(
@@ -286,8 +291,48 @@ class MeService(
                 ?: throw ResourceNotFoundException("CONGRESS_NOT_FOUND", "Congreso no encontrado")
         }
 
-        val days =
-            conferenceDayRepository
+        val shared = scheduleCache.get(congressCode) { buildSharedDays(congressCode) }
+
+        // Solo lo propio de cada usuario: una consulta con sus inscripciones activas
+        val mine: Map<UUID, MeScheduleResponse.MyRegistrationSummary> = participantCongressId
+            ?.let { registrationRepository.findAllByParticipantCongressIdWithDetails(it) }
+            ?.filter { it.status == PresentationRegistrationStatus.ACTIVE }
+            ?.associate {
+                it.presentationSession.code to MeScheduleResponse.MyRegistrationSummary(code = it.code, status = it.status)
+            }
+            .orEmpty()
+
+        val days = if (mine.isEmpty()) shared else shared.map { day ->
+            day.copy(blocks = day.blocks.map { block ->
+                block.copy(sessions = block.sessions.map { session -> session.copy(myRegistration = mine[session.code]) })
+            })
+        }
+
+        return MeScheduleResponse(
+            congress =
+                MeScheduleResponse
+                    .CongressSummary(
+                        code =
+                            congress.code,
+
+                        acronym =
+                            congress.acronym,
+
+                        name =
+                            congress.name
+                    ),
+
+            days =
+                days
+        )
+    }
+
+    /**
+     * Cronograma común a todos los usuarios (sin `myRegistration`). Es lo que más consultas cuesta
+     * (días, bloques, sesiones, ponentes y conteos), así que se guarda unos segundos en memoria.
+     */
+    private fun buildSharedDays(congressCode: UUID): List<MeScheduleResponse.DaySummary> {
+        return conferenceDayRepository
                 .findActiveByCongressCode(
                     congressCode
                 )
@@ -309,15 +354,6 @@ class MeService(
                                     requireNotNull(
                                         block.id
                                     )
-
-                                val currentRegistration = if (participantCongressId != null) {
-                                    registrationRepository
-                                        .findByParticipantCongressIdAndTimeBlockIdAndStatus(
-                                            participantCongressId,
-                                            blockId,
-                                            PresentationRegistrationStatus.ACTIVE
-                                        )
-                                } else null
 
                                 val sessions =
                                     presentationSessionRepository
@@ -370,20 +406,6 @@ class MeService(
                                                             )
                                                     }
 
-                                            val myRegistration =
-                                                currentRegistration
-                                                    ?.takeIf {
-                                                        it.presentationSession.id ==
-                                                                session.id
-                                                    }
-                                                    ?.let {
-                                                        MeScheduleResponse
-                                                            .MyRegistrationSummary(
-                                                                code = it.code,
-                                                                status = it.status
-                                                            )
-                                                    }
-
                                             MeScheduleResponse
                                                 .SessionSummary(
                                                     code =
@@ -422,7 +444,7 @@ class MeService(
                                                         speakers,
 
                                                     myRegistration =
-                                                        myRegistration,
+                                                        null,
 
                                                     registeredCount =
                                                         registrationRepository
@@ -464,23 +486,5 @@ class MeService(
                                 blocks
                         )
                 }
-
-        return MeScheduleResponse(
-            congress =
-                MeScheduleResponse
-                    .CongressSummary(
-                        code =
-                            congress.code,
-
-                        acronym =
-                            congress.acronym,
-
-                        name =
-                            congress.name
-                    ),
-
-            days =
-                days
-        )
     }
 }
