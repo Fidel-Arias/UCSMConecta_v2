@@ -19,6 +19,8 @@ RUN mvn clean package -B -DskipTests
 FROM eclipse-temurin:25-jre-alpine
 
 ENV TZ=America/Lima
+# Sesiones de la web guardadas en el volumen de la clave JWT, para que sobrevivan a un reinicio
+ENV SERVER_SERVLET_SESSION_STORE_DIR=/var/ucsmconecta/keys/sessions
 ENV JAVA_OPTS="-XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -XX:InitialRAMPercentage=50.0 -XX:+ExitOnOutOfMemoryError -Duser.timezone=America/Lima -Djava.awt.headless=true"
 
 # Instalar dependencias de fuentes para Apache POI (autoSizeColumn) y zona horaria

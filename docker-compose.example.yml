@@ -113,6 +113,8 @@ services:
     depends_on:
       ucsmconecta_db:
         condition: service_healthy
+    # Tiempo para apagarse con calma y guardar las sesiones de la web (por defecto Docker espera solo 10 s)
+    stop_grace_period: 40s
     volumes:
       - qrcode_data:/var/ucsmconecta/qrcodes
       # Clave que firma los JWT: sin este volumen un reinicio con recreación cierra la sesión de todos
