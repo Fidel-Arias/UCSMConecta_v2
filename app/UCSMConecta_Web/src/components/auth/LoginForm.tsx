@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import appLogo from '../../ic_app.png';
+import { ChangePasswordForm } from './ChangePasswordForm';
 
 export const LoginForm: React.FC = () => {
   const { login } = useAuth();
@@ -21,6 +22,8 @@ export const LoginForm: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [view, setView] = useState<'login' | 'change-password'>('login');
+  const [notice, setNotice] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,6 +35,7 @@ export const LoginForm: React.FC = () => {
 
     setIsLoading(true);
     setErrorMessage(null);
+    setNotice(null);
 
     try {
       await login(username.trim(), password);
@@ -42,6 +46,21 @@ export const LoginForm: React.FC = () => {
       setIsLoading(false);
     }
   };
+
+  if (view === 'change-password') {
+    return (
+      <ChangePasswordForm
+        initialUsername={username}
+        onBack={() => setView('login')}
+        onChanged={() => {
+          setPassword('');
+          setErrorMessage(null);
+          setNotice('Contraseña actualizada. Inicia sesión con tu nueva contraseña.');
+          setView('login');
+        }}
+      />
+    );
+  }
 
   return (
     <div className="w-full max-w-md mx-auto p-4 sm:p-6 flex flex-col justify-center min-h-[85vh]">
@@ -65,6 +84,14 @@ export const LoginForm: React.FC = () => {
             Acceso al Portal Web del Participante
           </p>
         </div>
+
+        {/* Aviso: contraseña actualizada */}
+        {notice && (
+          <div role="status" className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 flex items-start gap-3 text-xs text-emerald-700 dark:text-emerald-300 animate-in fade-in">
+            <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-emerald-500" />
+            <div className="flex-1 font-medium">{notice}</div>
+          </div>
+        )}
 
         {/* Error message */}
         {errorMessage && (
@@ -130,6 +157,18 @@ export const LoginForm: React.FC = () => {
               </button>
             </div>
           </div>
+
+          {/* Enlace para cambiar la contraseña (voluntario: quien use su DNI sigue entrando) */}
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            ¿Tu contraseña es tu DNI?{' '}
+            <button
+              type="button"
+              onClick={() => setView('change-password')}
+              className="font-bold text-[#28ad94] hover:underline cursor-pointer"
+            >
+              Cámbiala aquí
+            </button>
+          </p>
 
           {/* Submit Button */}
           <button
