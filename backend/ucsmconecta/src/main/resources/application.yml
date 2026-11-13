@@ -58,6 +58,10 @@ server:
   servlet:
     session:
       timeout: 30m
+      # Al apagarse de forma ordenada (docker stop / up -d) Tomcat guarda las sesiones de la web en disco y las
+      # recupera al arrancar, así reiniciar el backend no cierra la sesión de quien usa la web de participantes o el panel.
+      # La carpeta se fija con SERVER_SERVLET_SESSION_STORE_DIR (en Docker, dentro del volumen jwk_data).
+      persistent: true
 
       cookie:
         name: UCSM_SESSION
