@@ -7,29 +7,23 @@ import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
 
 @Configuration
-class CorsConfig {
+class CorsConfig(
+    private val allowedOrigins: AllowedOrigins
+) {
 
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val config = CorsConfiguration()
 
-        // Permitir patrones de origen dinámicos para ngrok, localhost y mobile emulators
-        config.allowedOriginPatterns = listOf(
-            "http://localhost:*",
-            "http://127.0.0.1:*",
-            "http://10.0.2.2:*",
-            "https://*.ngrok-free.app",
-            "https://*.ngrok.io",
-            "*"
-        )
+        // Solo los dominios propios (ver AllowedOrigins)
+        config.allowedOriginPatterns = allowedOrigins.patterns()
 
         config.allowedMethods = listOf(
             "GET",
             "POST",
             "PUT",
             "PATCH",
-            "DELETE",
-            "OPTIONS"
+            "DELETE"
         )
 
         config.allowedHeaders = listOf(
@@ -37,7 +31,6 @@ class CorsConfig {
             "Accept",
             "Content-Type",
             "X-XSRF-TOKEN",
-            "ngrok-skip-browser-warning",
             "X-Requested-With"
         )
 
