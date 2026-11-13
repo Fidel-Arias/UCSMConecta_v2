@@ -89,12 +89,25 @@ class MeCongressCommentService(
                     pageable = pageable
                 )
 
+        // Las respuestas de toda la página en una sola consulta (antes: una por comentario)
+        val repliesByParent: Map<UUID, List<CongressCommentJpaEntity>> =
+            if (rootOnly && result.content.isNotEmpty()) {
+                commentRepository
+                    .findActiveRepliesByParentCodes(
+                        parentCommentCodes = result.content.map { it.code },
+                        congressCode = congressCode
+                    )
+                    .groupBy { requireNotNull(it.parentComment).code }
+            } else {
+                emptyMap()
+            }
+
         return PageResponse(
             content =
                 result.content.map {
-                    toResponse(
+                    buildResponse(
                         it,
-                        includeReplies = rootOnly
+                        replies = repliesByParent[it.code].orEmpty().map { reply -> buildResponse(reply, replies = emptyList()) }
                     )
                 },
             page = result.number,
@@ -324,6 +337,28 @@ class MeCongressCommentService(
         includeReplies: Boolean
     ): CongressCommentResponse {
 
+        val replies =
+            if (includeReplies && comment.parentComment == null) {
+                commentRepository
+                    .findActiveReplies(
+                        parentCommentCode = comment.code,
+                        congressCode = comment.participantCongress.congress.code
+                    )
+                    .map {
+                        toResponse(it, includeReplies = false)
+                    }
+            } else {
+                emptyList()
+            }
+
+        return buildResponse(comment, replies)
+    }
+
+    private fun buildResponse(
+        comment: CongressCommentJpaEntity,
+        replies: List<CongressCommentResponse>
+    ): CongressCommentResponse {
+
         val participantCongress = comment.participantCongress
         val participant = participantCongress.participant
         val person = participant.person
@@ -335,20 +370,6 @@ class MeCongressCommentService(
                 person.maternalSurname
             )
                 .joinToString(" ")
-
-        val replies =
-            if (includeReplies && comment.parentComment == null) {
-                commentRepository
-                    .findActiveReplies(
-                        parentCommentCode = comment.code,
-                        congressCode = participantCongress.congress.code
-                    )
-                    .map {
-                        toResponse(it, includeReplies = false)
-                    }
-            } else {
-                emptyList()
-            }
 
         return CongressCommentResponse(
             code = comment.code,
