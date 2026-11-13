@@ -15,7 +15,7 @@ class CorsConfig(
     fun corsConfigurationSource(): CorsConfigurationSource {
         val config = CorsConfiguration()
 
-        // Solo los dominios propios en producción (ver AllowedOrigins); en desarrollo, además localhost y ngrok
+        // Solo los dominios propios (ver AllowedOrigins)
         config.allowedOriginPatterns = allowedOrigins.patterns()
 
         config.allowedMethods = listOf(
@@ -23,8 +23,7 @@ class CorsConfig(
             "POST",
             "PUT",
             "PATCH",
-            "DELETE",
-            "OPTIONS"
+            "DELETE"
         )
 
         config.allowedHeaders = listOf(
@@ -32,7 +31,6 @@ class CorsConfig(
             "Accept",
             "Content-Type",
             "X-XSRF-TOKEN",
-            "ngrok-skip-browser-warning",
             "X-Requested-With"
         )
 

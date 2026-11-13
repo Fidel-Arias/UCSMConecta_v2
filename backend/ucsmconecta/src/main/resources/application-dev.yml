@@ -66,6 +66,9 @@ server:
 
 app:
   timezone: America/Lima
+  cors:
+    # Solo en desarrollo local: además de los dominios propios, las webs que corren en tu máquina
+    allowed-origins: https://ucsmconecta.org.pe,https://student.ucsmconecta.org.pe,https://api.ucsmconecta.org.pe,http://localhost:*,http://127.0.0.1:*
 
 logging:
   level:
