@@ -31,6 +31,14 @@ class ApiClient {
   }
 
   private async handleResponse<T>(res: Response): Promise<T> {
+    // El backend redirige a /login?locked=true tras 5 intentos fallidos (cuenta bloqueada 1 minuto)
+    if (res.url && res.url.includes('locked=true')) {
+      throw {
+        status: 429,
+        message: 'Demasiados intentos fallidos. Espera 1 minuto e inténtalo de nuevo.',
+      } as ApiError;
+    }
+
     if (res.url && res.url.includes('error=true')) {
       throw {
         status: 401,
