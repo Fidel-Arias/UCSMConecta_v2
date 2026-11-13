@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.AuthenticationProvider
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider
+import com.ucsm.conecta.ucsmconecta.shared.security.login.DniPasswordAwareAuthenticationProvider
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration
 import org.springframework.security.crypto.password.PasswordEncoder
 
@@ -18,7 +18,7 @@ class AuthenticationProviderConfig(
     fun authenticationProvider(): AuthenticationProvider {
 
         val provider =
-            DaoAuthenticationProvider(
+            DniPasswordAwareAuthenticationProvider(
                 customUserDetailsService
             )
 
