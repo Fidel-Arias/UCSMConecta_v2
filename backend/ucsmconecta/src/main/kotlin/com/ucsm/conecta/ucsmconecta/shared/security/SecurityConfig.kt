@@ -113,7 +113,6 @@ class SecurityConfig(
                 it.requestMatchers(
                     "/login",
                     "/login/**",
-                    "/password/change",
                     "/css/**",
                     "/js/**",
                     "/images/**",
