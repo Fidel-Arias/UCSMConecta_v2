@@ -17,6 +17,8 @@ class CustomUserDetails(
     val maternalSurname: String?,
 
     private val identifier: String,
+    // @Transient: la sesión se guarda en disco al reiniciar y el hash de la contraseña no debe ir ahí
+    @Transient
     private val passwordHash: String,
 
     private val enabled: Boolean,
@@ -59,5 +61,10 @@ class CustomUserDetails(
             paternalSurname,
             maternalSurname
         ).joinToString(" ")
+    }
+
+    companion object {
+        /** Fijo para que las sesiones guardadas sigan leyéndose tras un despliegue que no cambie esta clase. */
+        private const val serialVersionUID: Long = 1L
     }
 }
