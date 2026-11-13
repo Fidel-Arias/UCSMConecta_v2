@@ -19,12 +19,6 @@ class LoginFailureHandler(
 
     override fun onAuthenticationFailure(request: HttpServletRequest, response: HttpServletResponse, exception: AuthenticationException) {
         val target = when (exception) {
-            // Contraseña correcta pero es el DNI: se guarda quién es (solo en el servidor) y se le pide cambiarla
-            is PasswordChangeRequiredException -> {
-                attempts.recordSuccess(exception.userCode)
-                request.getSession(true).setAttribute(PasswordChangeController.SESSION_KEY, exception.userCode)
-                "/password/change"
-            }
             is LockedException -> "/login?locked=true"
             is BadCredentialsException ->
                 if (attempts.recordFailure(request.getParameter("username"))) "/login?locked=true" else "/login?error=true"

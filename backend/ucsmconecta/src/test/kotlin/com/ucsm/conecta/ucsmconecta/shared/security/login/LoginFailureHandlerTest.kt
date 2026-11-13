@@ -10,7 +10,6 @@ import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.authentication.DisabledException
 import org.springframework.security.authentication.LockedException
 import org.springframework.security.core.AuthenticationException
-import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -43,15 +42,6 @@ class LoginFailureHandlerTest {
     fun `una cuenta ya bloqueada muestra el aviso sin sumar mas intentos`() {
         assertEquals("/login?locked=true", fail(LockedException("x")).second.redirectedUrl)
         verifyNoInteractions(attempts)
-    }
-
-    @Test
-    fun `contrasena igual al DNI guarda el usuario en la sesion y va a la pagina de cambio`() {
-        val code = UUID.randomUUID()
-        val (request, response) = fail(PasswordChangeRequiredException(code))
-        assertEquals("/password/change", response.redirectedUrl)
-        assertEquals(code, request.session!!.getAttribute(PasswordChangeController.SESSION_KEY))
-        verify(attempts).recordSuccess(code) // acerto la contrasena: se reinicia el contador
     }
 
     @Test
