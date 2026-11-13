@@ -116,6 +116,8 @@ services:
         condition: service_healthy
     volumes:
       - qrcode_data:/var/ucsmconecta/qrcodes
+      # Clave que firma los JWT: sin este volumen un reinicio con recreación cierra la sesión de todos
+      - jwk_data:/var/ucsmconecta/keys
       # Opcional: APK local. Por defecto el enlace del APK redirige al Drive (APP_APK_REDIRECT_URL); con esa variable vacía se sirve este archivo (no va en git)
       - ./backend/ucsmconecta/downloads:/var/ucsmconecta/downloads:ro
     networks:
@@ -159,6 +161,8 @@ volumes:
   postgres_data:
     driver: local
   qrcode_data:
+    driver: local
+  jwk_data:
     driver: local
 
 networks:

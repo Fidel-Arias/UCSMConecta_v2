@@ -1,6 +1,7 @@
 package com.ucsm.conecta.ucsmconecta.shared.security.oauth
 
 import com.ucsm.conecta.ucsmconecta.shared.security.CustomUserDetails
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.core.Authentication
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -8,13 +9,17 @@ import org.springframework.security.oauth2.core.oidc.endpoint.OidcParameterNames
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer
+import java.time.Duration
+import java.time.Instant
 
 @Configuration
 class OAuthTokenCustomizer {
 
     @Bean
-    fun jwtTokenCustomizer():
-            OAuth2TokenCustomizer<JwtEncodingContext> {
+    fun jwtTokenCustomizer(
+        @Value("\${app.oauth2.participant-token-hours:24}") participantTokenHours: Long,
+        @Value("\${app.oauth2.staff-token-hours:4}") staffTokenHours: Long
+    ): OAuth2TokenCustomizer<JwtEncodingContext> {
 
         return OAuth2TokenCustomizer { context ->
 
@@ -50,6 +55,18 @@ class OAuthTokenCustomizer {
                         "roles",
                         principal.roles.sorted()
                     )
+
+                    /*
+                     * Las apps son clientes públicos (PKCE) y Spring NO les emite refresh token: al vencer el token
+                     * de acceso la app no puede renovarlo y obliga a iniciar sesión de nuevo (BCrypt). Con 700 personas
+                     * cada 30 min eso saturaba el servidor, y los reintentos con el token vencido (/ws, /me) hacían el resto.
+                     * Por eso el token dura más: 24 h a participantes y 4 h al personal (que tiene más permisos).
+                     * shortcut: un token no se puede revocar antes de que venza; para cerrar todas las sesiones, rotar la
+                     * clave (borrar jwk.json y reiniciar).
+                     */
+                    val isStaff = principal.roles.any { it.removePrefix("ROLE_") in STAFF_ROLES }
+                    val hours = if (isStaff) staffTokenHours else participantTokenHours
+                    context.claims.expiresAt(Instant.now().plus(Duration.ofHours(hours)))
                 }
 
                 else -> {
@@ -77,5 +94,9 @@ class OAuthTokenCustomizer {
                 }
             }
         }
+    }
+
+    companion object {
+        val STAFF_ROLES = setOf("SUPER_ADMIN", "ADMIN", "ORGANIZER", "ATTENDANCE_STAFF", "REFRESHMENT_STAFF")
     }
 }
