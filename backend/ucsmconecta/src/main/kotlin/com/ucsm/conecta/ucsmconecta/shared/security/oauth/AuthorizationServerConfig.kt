@@ -10,6 +10,7 @@ import org.springframework.security.authentication.AbstractAuthenticationToken
 import org.springframework.security.config.Customizer
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint
@@ -20,6 +21,7 @@ import org.springframework.web.cors.CorsConfigurationSource
 class AuthorizationServerConfig(
     private val jwtAuthenticationConverter: Converter<Jwt, AbstractAuthenticationToken>,
     private val corsConfigurationSource: CorsConfigurationSource,
+    private val registeredClientRepository: RegisteredClientRepository,
     @Value("\${app.oauth2.issuer:#{null}}")
     private val issuerUrl: String?
 ) {
@@ -34,6 +36,10 @@ class AuthorizationServerConfig(
             .oauth2AuthorizationServer { authorizationServer ->
                 http.securityMatcher(authorizationServer.endpointsMatcher)
                 authorizationServer.oidc(Customizer.withDefaults())
+                authorizationServer.clientAuthentication {
+                    it.authenticationConverter(PublicClientRefreshConverter())
+                    it.authenticationProvider(PublicClientRefreshProvider(registeredClientRepository))
+                }
             }
             .authorizeHttpRequests {
                 it.anyRequest().authenticated()
