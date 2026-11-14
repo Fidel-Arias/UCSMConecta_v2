@@ -57,9 +57,9 @@ class OAuthTokenCustomizer {
                     )
 
                     /*
-                     * Las apps son clientes públicos (PKCE) y Spring NO les emite refresh token: al vencer el token
-                     * de acceso la app no puede renovarlo y obliga a iniciar sesión de nuevo (BCrypt). Con 700 personas
-                     * cada 30 min eso saturaba el servidor, y los reintentos con el token vencido (/ws, /me) hacían el resto.
+                     * Las apps son clientes públicos (PKCE): el refresh token lo emite PublicClientRefreshTokenGenerator. El token
+                     * de acceso largo se conserva por si una app antigua no renueva: iniciar sesión de nuevo (BCrypt) con 700 personas
+                     * cada 30 min saturaba el servidor, y los reintentos con el token vencido (/ws, /me) hacían el resto.
                      * Por eso el token dura más: 24 h a participantes y 4 h al personal (que tiene más permisos).
                      * shortcut: un token no se puede revocar antes de que venza; para cerrar todas las sesiones, rotar la
                      * clave (borrar jwk.json y reiniciar).
