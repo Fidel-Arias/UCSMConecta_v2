@@ -22,7 +22,7 @@ class OAuthAuthorizationCleanup(private val jdbc: JdbcTemplate) {
     companion object {
         /** Con refresh token manda su vencimiento; sin él, el del token de acceso; sin ninguno, el del código. */
         const val DELETE_EXPIRED = """
-            DELETE FROM oauth2_authorization
+            DELETE FROM auth.oauth2_authorization
             WHERE COALESCE(refresh_token_expires_at, access_token_expires_at, authorization_code_expires_at) < now()
         """
     }
