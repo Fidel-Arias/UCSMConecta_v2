@@ -5,16 +5,30 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.security.oauth2.core.AuthorizationGrantType
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod
 import org.springframework.security.oauth2.core.oidc.OidcScopes
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.security.core.userdetails.UserDetailsService
+import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationService
+import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService
 import org.springframework.security.oauth2.server.authorization.client.InMemoryRegisteredClientRepository
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository
 import org.springframework.security.oauth2.server.authorization.settings.ClientSettings
 import org.springframework.security.oauth2.server.authorization.settings.TokenSettings
 import java.time.Duration
-import java.util.UUID
 
 @Configuration
 class OAuthClientConfig {
+
+    @Bean
+    fun oAuth2AuthorizationService(
+        jdbcTemplate: JdbcTemplate,
+        registeredClientRepository: RegisteredClientRepository,
+        userDetailsService: UserDetailsService
+    ): OAuth2AuthorizationService =
+        PersistentOAuth2AuthorizationService(
+            JdbcOAuth2AuthorizationService(jdbcTemplate, registeredClientRepository),
+            userDetailsService
+        )
 
     @Bean
     fun registeredClientRepository():
@@ -22,7 +36,7 @@ class OAuthClientConfig {
 
         val mobileClient =
             RegisteredClient
-                .withId(UUID.randomUUID().toString())
+                .withId(MOBILE_CLIENT_ID) // fijo: las autorizaciones guardadas en BD apuntan a este id y debe sobrevivir a los reinicios
 
                 .clientId("ucsmconecta-mobile")
 
@@ -110,5 +124,9 @@ class OAuthClientConfig {
         return InMemoryRegisteredClientRepository(
             mobileClient
         )
+    }
+
+    private companion object {
+        const val MOBILE_CLIENT_ID = "ucsmconecta-mobile"
     }
 }
