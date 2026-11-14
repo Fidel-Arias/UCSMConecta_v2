@@ -1,7 +1,6 @@
 package com.ucsm.conecta.ucsmconecta.shared.security.oauth
 
 import org.slf4j.LoggerFactory
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.scheduling.annotation.EnableScheduling
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -9,13 +8,13 @@ import org.springframework.stereotype.Component
 /** JdbcOAuth2AuthorizationService no borra nada: esta tarea elimina las autorizaciones ya vencidas. */
 @Component
 @EnableScheduling
-class OAuthAuthorizationCleanup(private val jdbc: JdbcTemplate) {
+class OAuthAuthorizationCleanup(private val authDatabase: AuthDatabase) {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
     @Scheduled(initialDelayString = "PT10M", fixedDelayString = "PT1H")
     fun deleteExpired() {
-        val deleted = jdbc.update(DELETE_EXPIRED)
+        val deleted = authDatabase.jdbc.update(DELETE_EXPIRED)
         if (deleted > 0) log.info("OAuth: {} autorizaciones vencidas eliminadas", deleted)
     }
 

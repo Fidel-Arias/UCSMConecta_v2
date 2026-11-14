@@ -5,7 +5,6 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.security.oauth2.core.AuthorizationGrantType
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod
 import org.springframework.security.oauth2.core.oidc.OidcScopes
-import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.core.userdetails.UserDetailsService
 import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationService
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService
@@ -21,12 +20,12 @@ class OAuthClientConfig {
 
     @Bean
     fun oAuth2AuthorizationService(
-        jdbcTemplate: JdbcTemplate,
+        authDatabase: AuthDatabase,
         registeredClientRepository: RegisteredClientRepository,
         userDetailsService: UserDetailsService
     ): OAuth2AuthorizationService =
         PersistentOAuth2AuthorizationService(
-            JdbcOAuth2AuthorizationService(jdbcTemplate, registeredClientRepository),
+            JdbcOAuth2AuthorizationService(authDatabase.jdbc, registeredClientRepository),
             userDetailsService
         )
 
