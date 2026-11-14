@@ -70,10 +70,14 @@ server:
 
 app:
   timezone: America/Lima
+  # Usuario de BD solo para los tokens OAuth (esquema auth). Sin definirlo se usan las credenciales principales.
+  auth-db:
+    username: ${AUTH_DB_USERNAME:${DB_USERNAME}}
+    password: ${AUTH_DB_PASSWORD:${DB_PASSWORD}}
   oauth2:
     # Clave que firma los JWT: se guarda aquí para que un reinicio no cierre la sesión de todos (montar un volumen)
     jwk-file: ${APP_JWK_FILE:/var/ucsmconecta/keys/jwk.json}
-    # Duración del token de acceso (las apps no tienen refresh token): participantes y personal
+    # Duración del token de acceso: participantes y personal
     participant-token-hours: ${APP_PARTICIPANT_TOKEN_HOURS:24}
     staff-token-hours: ${APP_STAFF_TOKEN_HOURS:4}
   qr:
