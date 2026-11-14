@@ -46,6 +46,10 @@ class CredentialMailRepository(
     private val orderBy = "ORDER BY pe.paternal_surname, pe.maternal_surname NULLS LAST, pe.names"
 
     fun ensureSchema() {
+        // CREATE ... IF NOT EXISTS exige permiso de CREATE en el esquema aunque la tabla exista, y el usuario
+        // de la API (ucsm_app) no lo tiene: solo se intenta crear cuando falta.
+        val exists = jdbc.jdbcTemplate.queryForObject("SELECT to_regclass('ucsm.credential_mail') IS NOT NULL", Boolean::class.java)
+        if (exists == true) return
         jdbc.jdbcTemplate.execute(
             """
             CREATE TABLE IF NOT EXISTS ucsm.credential_mail (
