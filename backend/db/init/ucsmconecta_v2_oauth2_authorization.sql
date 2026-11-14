@@ -3,8 +3,8 @@
 -- Tabla de Spring Authorization Server adaptada a PostgreSQL:
 -- blob -> text, timestamp -> timestamptz.
 -- Vive en su propio esquema auth, separado de los datos del congreso (ucsm).
--- La aplicación lo alcanza con search_path (connection-init-sql en application.yml).
--- Es seguro ejecutarlo más de una vez.
+-- Lo usa un usuario de BD propio (ucsm_auth) que solo ve este esquema; appucsm no tiene acceso a auth.
+-- ANTES DE EJECUTAR: cambia 'CAMBIAR_CONTRASEÑA' (abajo) por una contraseña propia. Es seguro ejecutarlo más de una vez.
 -- ============================================================
 CREATE SCHEMA IF NOT EXISTS auth;
 
@@ -57,11 +57,27 @@ CREATE INDEX IF NOT EXISTS idx_oauth2_auth_expiry  ON auth.oauth2_authorization 
 
 REVOKE ALL ON auth.oauth2_authorization FROM PUBLIC;
 
--- Permisos para el usuario de la aplicación (se omite si no existe ese rol).
+-- Usuario solo para los tokens. Cambia la contraseña: el script se detiene si queda el valor de ejemplo.
+DO $$
+DECLARE
+    clave constant text := 'CAMBIAR_CONTRASEÑA';
+BEGIN
+    IF clave = 'CAMBIAR_CONTRASEÑA' THEN
+        RAISE EXCEPTION 'Edita el script: pon una contraseña en lugar de CAMBIAR_CONTRASEÑA';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ucsm_auth') THEN
+        EXECUTE format('CREATE ROLE ucsm_auth LOGIN PASSWORD %L', clave);
+    END IF;
+END $$;
+
+GRANT USAGE ON SCHEMA auth TO ucsm_auth;
+GRANT SELECT, INSERT, UPDATE, DELETE ON auth.oauth2_authorization TO ucsm_auth;
+
+-- La aplicación principal (appucsm) no debe ver los tokens (se omite si ese rol no existe).
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'appucsm') THEN
-        GRANT USAGE ON SCHEMA auth TO appucsm;
-        GRANT SELECT, INSERT, UPDATE, DELETE ON auth.oauth2_authorization TO appucsm;
+        REVOKE ALL ON SCHEMA auth FROM appucsm;
+        REVOKE ALL ON auth.oauth2_authorization FROM appucsm;
     END IF;
 END $$;

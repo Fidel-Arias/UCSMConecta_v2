@@ -108,6 +108,9 @@ services:
       DB_URL: jdbc:postgresql://ucsmconecta_db:5432/${POSTGRES_DB:-ucsmconecta_db}
       DB_USERNAME: ${POSTGRES_USER:-appucsm}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}
+      # Usuario de BD solo para los tokens OAuth (esquema auth); ver backend/db/init/ucsmconecta_v2_oauth2_authorization.sql
+      AUTH_DB_USERNAME: ${AUTH_DB_USERNAME:-ucsm_auth}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-change_this_password}
       SERVER_PORT: ${SERVER_PORT:-7550}
     restart: always
     depends_on:
