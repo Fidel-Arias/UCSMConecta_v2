@@ -236,4 +236,30 @@ interface AttendanceJpaRepository :
         @Param("sessionCode")
         sessionCode: UUID?
     ): List<AttendanceJpaEntity>
+
+    /** Asistencias del congreso agrupadas por sesión, sin cargar las filas. Para el reporte de votaciones. */
+    @Query(
+        """
+        SELECT r.presentationSession.id AS sessionId, COUNT(a) AS total
+        FROM AttendanceJpaEntity a
+        JOIN a.presentationRegistration r
+        JOIN r.participantCongress pc
+        WHERE pc.congress.code = :congressCode
+          AND a.status = :status
+        GROUP BY r.presentationSession.id
+        """
+    )
+    fun countBySession(
+        @Param("congressCode")
+        congressCode: UUID,
+
+        @Param("status")
+        status: AttendanceStatus
+    ): List<SessionAttendanceCount>
+}
+
+/** Fila del conteo de asistencias: la sesión y cuántas asistencias válidas tiene. */
+interface SessionAttendanceCount {
+    val sessionId: Long
+    val total: Long
 }

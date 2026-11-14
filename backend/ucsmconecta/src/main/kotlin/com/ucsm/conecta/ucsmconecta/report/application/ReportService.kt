@@ -10,6 +10,7 @@ import com.ucsm.conecta.ucsmconecta.refreshment.domain.RefreshmentStatus
 import com.ucsm.conecta.ucsmconecta.refreshment.infraestructure.persistence.RefreshmentJpaRepository
 import com.ucsm.conecta.ucsmconecta.report.api.dto.*
 import com.ucsm.conecta.ucsmconecta.shared.exception.ResourceNotFoundException
+import com.ucsm.conecta.ucsmconecta.vote.infraestructure.persistence.VoteJpaRepository
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.format.DateTimeFormatter
@@ -23,6 +24,7 @@ class ReportService(
     private val presentationRegistrationRepository: PresentationRegistrationJpaRepository,
     private val attendanceRepository: AttendanceJpaRepository,
     private val refreshmentRepository: RefreshmentJpaRepository,
+    private val voteRepository: VoteJpaRepository,
     private val excelExportService: ExcelExportService
 ) {
 
@@ -249,4 +251,80 @@ class ReportService(
         val report = getRefreshmentReport(congressCode, status)
         return excelExportService.exportRefreshments(report)
     }
+
+    // 4. Reporte de Votaciones por Ponencia
+    @Transactional(readOnly = true)
+    fun getVotesReport(congressCode: UUID): VotesReportResponse {
+        val congress = congressRepository.findByCode(congressCode)
+            ?: throw ResourceNotFoundException("CONGRESS_NOT_FOUND", "Congreso no encontrado")
+
+        val sessions = presentationSessionRepository.findAllByCongressCodeWithDetails(congressCode)
+
+        // Dos consultas agrupadas (no se cargan los votos ni las asistencias una por una)
+        val votesBySession: Map<Long, Map<Int, Long>> = voteRepository
+            .countBySessionAndScore(congressCode, AttendanceStatus.PRESENT)
+            .groupBy { it.sessionId }
+            .mapValues { (_, rows) -> rows.associate { it.score.toInt() to it.votes } }
+        val attendedBySession: Map<Long, Long> = attendanceRepository
+            .countBySession(congressCode, AttendanceStatus.PRESENT)
+            .associate { it.sessionId to it.total }
+
+        val rows = sessions.map { s ->
+            val counts = votesBySession[s.id!!].orEmpty()
+            SessionVotesDto(
+                sessionCode = s.code,
+                presentationTitle = s.presentation.title,
+                locationName = s.location.name,
+                conferenceDayDate = s.timeBlock.conferenceDay.date,
+                timeBlockFormatted = "${s.timeBlock.startTime.format(timeFormatter)} - ${s.timeBlock.endTime.format(timeFormatter)}",
+                attendedCount = attendedBySession[s.id!!] ?: 0L,
+                votesCount = counts.values.sum(),
+                averageScore = average(counts),
+                participationRatePercent = rate(counts.values.sum(), attendedBySession[s.id!!] ?: 0L),
+                distribution = distribution(counts)
+            )
+        }
+
+        val totalCounts = (1..5).associateWith { score -> rows.sumOf { distributionOf(it.distribution, score) } }
+        val totalVotes = totalCounts.values.sum()
+        val totalAttended = rows.sumOf { it.attendedCount }
+
+        return VotesReportResponse(
+            congressCode = congress.code,
+            congressName = congress.name,
+            total = VotesTotalDto(
+                totalSessions = rows.size,
+                sessionsWithVotes = rows.count { it.votesCount > 0 },
+                attendedCount = totalAttended,
+                votesCount = totalVotes,
+                averageScore = average(totalCounts),
+                participationRatePercent = rate(totalVotes, totalAttended),
+                distribution = distribution(totalCounts)
+            ),
+            sessions = rows
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun exportVotesReport(congressCode: UUID): ByteArray =
+        excelExportService.exportVotes(getVotesReport(congressCode))
+
+    private fun distribution(counts: Map<Int, Long>) = VoteDistributionDto(
+        score1 = counts[1] ?: 0L, score2 = counts[2] ?: 0L, score3 = counts[3] ?: 0L, score4 = counts[4] ?: 0L, score5 = counts[5] ?: 0L
+    )
+
+    private fun distributionOf(d: VoteDistributionDto, score: Int): Long = when (score) {
+        1 -> d.score1; 2 -> d.score2; 3 -> d.score3; 4 -> d.score4; else -> d.score5
+    }
+
+    /** Promedio de 1 a 5 con dos decimales; null si no hay votos. */
+    private fun average(counts: Map<Int, Long>): Double? {
+        val votes = counts.values.sum()
+        if (votes == 0L) return null
+        return Math.round(counts.entries.sumOf { (score, n) -> score * n }.toDouble() / votes * 100) / 100.0
+    }
+
+    /** % de asistentes que votaron, con un decimal. */
+    private fun rate(votes: Long, attended: Long): Double =
+        if (attended > 0) Math.round(votes.toDouble() / attended * 1000) / 10.0 else 0.0
 }

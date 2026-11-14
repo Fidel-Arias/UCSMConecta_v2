@@ -3,6 +3,7 @@ package com.ucsm.conecta.ucsmconecta.report.application
 import com.ucsm.conecta.ucsmconecta.report.api.dto.ConferenceDayReportResponse
 import com.ucsm.conecta.ucsmconecta.report.api.dto.PresentationSessionReportResponse
 import com.ucsm.conecta.ucsmconecta.report.api.dto.RefreshmentReportResponse
+import com.ucsm.conecta.ucsmconecta.report.api.dto.VotesReportResponse
 import org.apache.poi.ss.usermodel.*
 import org.apache.poi.xssf.usermodel.XSSFCellStyle
 import org.apache.poi.xssf.usermodel.XSSFColor
@@ -291,6 +292,75 @@ class ExcelExportService {
             dataRow.createCell(6).apply { setCellValue(dateTimeFormatter.format(ref.deliveredAt)); cellStyle = rowCenter }
             dataRow.createCell(7).apply { setCellValue(ref.status); cellStyle = rowCenter }
         }
+
+        for (i in headers.indices) {
+            sheet.autoSizeColumn(i)
+            if (sheet.getColumnWidth(i) < 3200) sheet.setColumnWidth(i, 3200)
+        }
+
+        val out = ByteArrayOutputStream()
+        workbook.write(out)
+        workbook.close()
+        return out.toByteArray()
+    }
+
+    fun exportVotes(report: VotesReportResponse): ByteArray {
+        val workbook = XSSFWorkbook()
+        val styles = createWorkbookStyles(workbook)
+        val sheet = workbook.createSheet("Votaciones por Ponencia")
+        var rowIdx = 0
+
+        sheet.createRow(rowIdx++).createCell(0).apply {
+            setCellValue("UCSM CONECTA - REPORTE DE VOTACIONES POR PONENCIA")
+            cellStyle = styles.titleStyle
+        }
+        sheet.createRow(rowIdx++).createCell(0).apply {
+            setCellValue("Congreso: ${report.congressName}")
+            cellStyle = styles.subtitleStyle
+        }
+        rowIdx++
+
+        val headers = listOf(
+            "N°", "Fecha", "Horario", "Ponencia", "Ubicación / Sala", "Asistentes", "Votos", "% Participación",
+            "Promedio (1-5)", "1 estrella", "2 estrellas", "3 estrellas", "4 estrellas", "5 estrellas"
+        )
+        val headerRow = sheet.createRow(rowIdx++)
+        headers.forEachIndexed { i, title ->
+            headerRow.createCell(i).apply { setCellValue(title); cellStyle = styles.headerStyle }
+        }
+
+        report.sessions.forEachIndexed { index, s ->
+            val row = sheet.createRow(rowIdx++)
+            val even = index % 2 == 0
+            val text = if (even) styles.dataStyle else styles.dataStyleZebra
+            val center = if (even) styles.dataStyleCenter else styles.dataStyleZebraCenter
+            val right = if (even) styles.dataStyleRight else styles.dataStyleZebraRight
+            row.createCell(0).apply { setCellValue((index + 1).toDouble()); cellStyle = center }
+            row.createCell(1).apply { setCellValue(s.conferenceDayDate.format(dateFormatter)); cellStyle = center }
+            row.createCell(2).apply { setCellValue(s.timeBlockFormatted); cellStyle = center }
+            row.createCell(3).apply { setCellValue(s.presentationTitle); cellStyle = text }
+            row.createCell(4).apply { setCellValue(s.locationName); cellStyle = text }
+            row.createCell(5).apply { setCellValue(s.attendedCount.toDouble()); cellStyle = right }
+            row.createCell(6).apply { setCellValue(s.votesCount.toDouble()); cellStyle = right }
+            row.createCell(7).apply { setCellValue("${String.format("%.1f", s.participationRatePercent)}%"); cellStyle = center }
+            row.createCell(8).apply { if (s.averageScore != null) setCellValue(s.averageScore) else setCellValue("-"); cellStyle = right }
+            listOf(s.distribution.score1, s.distribution.score2, s.distribution.score3, s.distribution.score4, s.distribution.score5)
+                .forEachIndexed { i, n -> row.createCell(9 + i).apply { setCellValue(n.toDouble()); cellStyle = right } }
+        }
+
+        val t = report.total
+        val total = sheet.createRow(rowIdx)
+        total.createCell(0).apply { setCellValue("TOTAL"); cellStyle = styles.totalStyle }
+        total.createCell(1).apply { setCellValue("-"); cellStyle = styles.totalStyleCenter }
+        total.createCell(2).apply { setCellValue("-"); cellStyle = styles.totalStyleCenter }
+        total.createCell(3).apply { setCellValue("${t.totalSessions} ponencias (${t.sessionsWithVotes} con votos)"); cellStyle = styles.totalStyle }
+        total.createCell(4).apply { setCellValue("-"); cellStyle = styles.totalStyleCenter }
+        total.createCell(5).apply { setCellValue(t.attendedCount.toDouble()); cellStyle = styles.totalStyleRight }
+        total.createCell(6).apply { setCellValue(t.votesCount.toDouble()); cellStyle = styles.totalStyleRight }
+        total.createCell(7).apply { setCellValue("${String.format("%.1f", t.participationRatePercent)}%"); cellStyle = styles.totalStyleCenter }
+        total.createCell(8).apply { if (t.averageScore != null) setCellValue(t.averageScore) else setCellValue("-"); cellStyle = styles.totalStyleRight }
+        listOf(t.distribution.score1, t.distribution.score2, t.distribution.score3, t.distribution.score4, t.distribution.score5)
+            .forEachIndexed { i, n -> total.createCell(9 + i).apply { setCellValue(n.toDouble()); cellStyle = styles.totalStyleRight } }
 
         for (i in headers.indices) {
             sheet.autoSizeColumn(i)
