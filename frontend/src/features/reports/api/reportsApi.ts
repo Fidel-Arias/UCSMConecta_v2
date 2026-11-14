@@ -3,6 +3,7 @@ import {
   ConferenceDayReportResponse,
   PresentationSessionReportResponse,
   RefreshmentReportResponse,
+  VotesReportResponse,
 } from '../types/reportTypes';
 
 function triggerBlobDownload(data: BlobPart, defaultFilename: string) {
@@ -108,5 +109,22 @@ export const reportsApi = {
     );
 
     triggerBlobDownload(response.data, `reporte_refrigerios_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  },
+
+  // 4. Reporte de Votaciones por Ponencia
+  async getVotesReport(congressCode: string): Promise<VotesReportResponse> {
+    const response = await apiClient.get<VotesReportResponse>(
+      `/api/v2/congresses/${congressCode}/reports/votes`
+    );
+    return response.data;
+  },
+
+  async downloadVotesExcel(congressCode: string): Promise<void> {
+    const response = await apiClient.get(
+      `/api/v2/congresses/${congressCode}/reports/votes/export`,
+      { responseType: 'blob' }
+    );
+
+    triggerBlobDownload(response.data, `reporte_votaciones_${new Date().toISOString().slice(0, 10)}.xlsx`);
   },
 };

@@ -15,7 +15,8 @@ import {
   Clock,
   Layers,
   ChevronRight,
-  UserCheck
+  UserCheck,
+  Star
 } from 'lucide-react';
 import { congressesApi } from '../../congresses/api/congressesApi';
 import { Congress } from '../../congresses/types/congressTypes';
@@ -24,9 +25,11 @@ import {
   ConferenceDayReportResponse,
   PresentationSessionReportResponse,
   RefreshmentReportResponse,
+  VotesReportResponse,
 } from '../types/reportTypes';
+import { VotesReportPanel } from '../components/VotesReportPanel';
 
-type ActiveTab = 'day' | 'session' | 'refreshment';
+type ActiveTab = 'day' | 'session' | 'refreshment' | 'votes';
 
 export const ReportsPage: React.FC = () => {
   // Congresos
@@ -40,6 +43,7 @@ export const ReportsPage: React.FC = () => {
   const [dayReport, setDayReport] = useState<ConferenceDayReportResponse | null>(null);
   const [sessionReport, setSessionReport] = useState<PresentationSessionReportResponse | null>(null);
   const [refreshmentReport, setRefreshmentReport] = useState<RefreshmentReportResponse | null>(null);
+  const [votesReport, setVotesReport] = useState<VotesReportResponse | null>(null);
 
   // Filtros secundarios
   const [selectedDayCode, setSelectedDayCode] = useState<string>('');
@@ -99,6 +103,8 @@ export const ReportsPage: React.FC = () => {
           selectedRefreshmentStatus || undefined
         );
         setRefreshmentReport(data);
+      } else if (activeTab === 'votes') {
+        setVotesReport(await reportsApi.getVotesReport(selectedCongressCode));
       }
     } catch (err) {
       console.error('Error al cargar reporte:', err);
@@ -132,6 +138,8 @@ export const ReportsPage: React.FC = () => {
         await reportsApi.downloadPresentationSessionExcel(selectedCongressCode, selectedSessionCode || undefined);
       } else if (activeTab === 'refreshment') {
         await reportsApi.downloadRefreshmentExcel(selectedCongressCode, selectedRefreshmentStatus || undefined);
+      } else if (activeTab === 'votes') {
+        await reportsApi.downloadVotesExcel(selectedCongressCode);
       }
       showToast('¡Reporte Excel generado y descargado con éxito!');
     } catch (err) {
@@ -207,7 +215,7 @@ export const ReportsPage: React.FC = () => {
               Reportes & Exportación
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
-              Supervisa la asistencia detallada por día de congreso, analiza la ocupación en cada sesión de ponencia y audita la entrega de refrigerios a los participantes.
+              Supervisa la asistencia detallada por día de congreso, analiza la ocupación en cada sesión de ponencia y audita la entrega de refrigerios y revisa las votaciones que recibió cada ponencia.
             </p>
           </div>
 
@@ -269,7 +277,32 @@ export const ReportsPage: React.FC = () => {
           <Coffee className="w-4 h-4" />
           <span>3. Refrigerios Registrados</span>
         </button>
+
+        <button
+          onClick={() => { setActiveTab('votes'); setSearchTerm(''); }}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+            activeTab === 'votes'
+              ? 'bg-[#3EC4AB] text-white shadow-lg shadow-[#3EC4AB]/25'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+          }`}
+        >
+          <Star className="w-4 h-4" />
+          <span>4. Votaciones por Ponencia</span>
+        </button>
       </div>
+
+      {/* ===================== TAB 4: VOTACIONES POR PONENCIA ===================== */}
+      {activeTab === 'votes' && (
+        <VotesReportPanel
+          report={votesReport}
+          isLoading={isLoading}
+          isExporting={isExporting}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          onRefresh={fetchReportData}
+          onExport={handleExportExcel}
+        />
+      )}
 
       {/* ===================== TAB 1: ASISTENCIA POR DÍA ===================== */}
       {activeTab === 'day' && (

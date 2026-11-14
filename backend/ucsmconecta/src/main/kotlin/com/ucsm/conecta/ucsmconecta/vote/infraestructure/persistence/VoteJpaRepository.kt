@@ -122,4 +122,32 @@ interface VoteJpaRepository :
         @Param("congressCode")
         congressCode: UUID
     ): VoteJpaEntity?
+
+    /** Votos del congreso agrupados por sesión y puntuación (solo de asistencias válidas). Para el reporte de votaciones. */
+    @Query(
+        """
+        SELECT r.presentationSession.id AS sessionId, v.score AS score, COUNT(v) AS votes
+        FROM VoteJpaEntity v
+        JOIN v.attendance a
+        JOIN a.presentationRegistration r
+        JOIN r.participantCongress pc
+        WHERE pc.congress.code = :congressCode
+          AND a.status = :status
+        GROUP BY r.presentationSession.id, v.score
+        """
+    )
+    fun countBySessionAndScore(
+        @Param("congressCode")
+        congressCode: UUID,
+
+        @Param("status")
+        status: com.ucsm.conecta.ucsmconecta.attendance.domain.AttendanceStatus
+    ): List<SessionScoreCount>
+}
+
+/** Fila del conteo de votos: la sesión, la puntuación y cuántos votos tuvo. */
+interface SessionScoreCount {
+    val sessionId: Long
+    val score: Short
+    val votes: Long
 }
