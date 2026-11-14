@@ -4,6 +4,7 @@ import com.ucsm.conecta.ucsmconecta.refreshment.domain.RefreshmentStatus
 import com.ucsm.conecta.ucsmconecta.report.api.dto.ConferenceDayReportResponse
 import com.ucsm.conecta.ucsmconecta.report.api.dto.PresentationSessionReportResponse
 import com.ucsm.conecta.ucsmconecta.report.api.dto.RefreshmentReportResponse
+import com.ucsm.conecta.ucsmconecta.report.api.dto.VotesReportResponse
 import com.ucsm.conecta.ucsmconecta.report.application.ReportService
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -83,6 +84,25 @@ class ReportController(
         return ResponseEntity.ok()
             .contentType(excelMediaType)
             .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"reporte_refrigerios.xlsx\"")
+            .body(excelBytes)
+    }
+
+    // 4. Reporte de Votaciones por Ponencia
+    @GetMapping("/votes")
+    fun getVotesReport(
+        @PathVariable congressCode: UUID
+    ): VotesReportResponse {
+        return reportService.getVotesReport(congressCode)
+    }
+
+    @GetMapping("/votes/export")
+    fun exportVotesReport(
+        @PathVariable congressCode: UUID
+    ): ResponseEntity<ByteArray> {
+        val excelBytes = reportService.exportVotesReport(congressCode)
+        return ResponseEntity.ok()
+            .contentType(excelMediaType)
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"reporte_votaciones.xlsx\"")
             .body(excelBytes)
     }
 }
