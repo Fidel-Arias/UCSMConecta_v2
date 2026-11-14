@@ -83,3 +83,43 @@ export interface RefreshmentReportResponse {
   uniqueBeneficiaries: number;
   refreshments: RefreshmentItem[];
 }
+
+// 4. Reporte de Votaciones por Ponencia
+export interface VoteDistribution {
+  score1: number;
+  score2: number;
+  score3: number;
+  score4: number;
+  score5: number;
+}
+
+export interface SessionVotes {
+  sessionCode: string;
+  presentationTitle: string;
+  locationName: string;
+  conferenceDayDate: string;
+  timeBlockFormatted: string;
+  attendedCount: number;
+  votesCount: number;
+  /** null si nadie votó */
+  averageScore?: number | null;
+  participationRatePercent: number;
+  distribution: VoteDistribution;
+}
+
+export interface VotesTotal {
+  totalSessions: number;
+  sessionsWithVotes: number;
+  attendedCount: number;
+  votesCount: number;
+  averageScore?: number | null;
+  participationRatePercent: number;
+  distribution: VoteDistribution;
+}
+
+export interface VotesReportResponse {
+  congressCode: string;
+  congressName: string;
+  total: VotesTotal;
+  sessions: SessionVotes[];
+}
