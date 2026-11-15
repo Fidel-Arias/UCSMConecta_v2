@@ -31,6 +31,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +54,8 @@ import org.ucsmconecta.data.model.legacy.UiState
 import org.ucsmconecta.data.network.ApiService
 import org.ucsmconecta.data.repository.AuthRepository
 import org.ucsmconecta.ui.components.icons.getIconKey
+import org.ucsmconecta.core.security.SavedCredentials
+import org.ucsmconecta.core.security.getCredentialStore
 import org.ucsmconecta.ui.components.modal.OAuthWebViewModal
 import org.ucsmconecta.ui.theme.ErrorColor
 import org.ucsmconecta.ui.theme.InkColor
@@ -130,20 +134,37 @@ fun LoginOAuth(
     var showWebViewModal by remember { mutableStateOf(false) }
     var authorizeUrl by remember { mutableStateOf("") }
 
+    // Datos guardados en el teléfono: precargan el formulario. Lo que se escribe queda pendiente y solo se guarda
+    // si el login resulta correcto, para no guardar una contraseña equivocada.
+    val credentialStore = remember { getCredentialStore() }
+    var savedCredentials by remember { mutableStateOf<SavedCredentials?>(null) }
+    var pendingCredentials by remember { mutableStateOf<SavedCredentials?>(null) }
+
     LaunchedEffect(Unit) {
+        savedCredentials = credentialStore.load()
         if (uiState is UiState.Success) {
             viewModel.resetState()
         }
     }
 
+    LaunchedEffect(uiState) {
+        if (uiState is UiState.Error) pendingCredentials = null
+    }
+    val scope = rememberCoroutineScope()
+
     if (showWebViewModal && authorizeUrl.isNotBlank()) {
         OAuthWebViewModal(
             url = authorizeUrl,
-            onDismiss = { showWebViewModal = false },
+            onDismiss = {
+                showWebViewModal = false
+                pendingCredentials = null
+            },
             onCodeReceived = { code ->
                 showWebViewModal = false
                 viewModel.handleAuthorizationCode(code)
-            }
+            },
+            savedCredentials = savedCredentials,
+            onCredentialsCaptured = { pendingCredentials = it }
         )
     }
 
@@ -202,8 +223,11 @@ fun LoginOAuth(
                 is UiState.Idle -> {
                     InstitutionalLoginButton(
                         onClick = {
-                            authorizeUrl = viewModel.buildAuthorizeUrl()
-                            showWebViewModal = true
+                            scope.launch {
+                                savedCredentials = credentialStore.load()
+                                authorizeUrl = viewModel.buildAuthorizeUrl()
+                                showWebViewModal = true
+                            }
                         },
                         text = "Iniciar Sesión Institucional UCSM"
                     )
@@ -231,6 +255,12 @@ fun LoginOAuth(
 
                 is UiState.Success<*> -> {
                     LaunchedEffect(Unit) {
+                        // Se guardan antes de continuar: onLoginSuccess abre otra pantalla y resetState reinicia el estado
+                        pendingCredentials?.let {
+                            credentialStore.save(it.kind, it.identifier, it.password.orEmpty())
+                            savedCredentials = it
+                            pendingCredentials = null
+                        }
                         onLoginSuccess()
                         viewModel.resetState()
                     }
@@ -262,8 +292,11 @@ fun LoginOAuth(
 
                     InstitutionalLoginButton(
                         onClick = {
-                            authorizeUrl = viewModel.buildAuthorizeUrl()
-                            showWebViewModal = true
+                            scope.launch {
+                                savedCredentials = credentialStore.load()
+                                authorizeUrl = viewModel.buildAuthorizeUrl()
+                                showWebViewModal = true
+                            }
                         },
                         text = "Reintentar Autenticación"
                     )
