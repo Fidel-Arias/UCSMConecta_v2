@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Seguridad de red de la app.
+  - Todo el tráfico va por HTTPS: no se permite HTTP en claro.
+  - Solo se confía en las autoridades de certificación del sistema, no en certificados que el usuario o un tercero
+    haya instalado en el teléfono (impide interceptar el tráfico con una CA propia).
+  - HTTP solo para el servidor de desarrollo local (emulador / adb reverse). La app de producción nunca apunta ahí.
+  shortcut: sin fijar (pin) el certificado del servidor: Let's Encrypt cambia de intermedia y de raíz, y las apps se
+  reparten como APK, así que un pin equivocado dejaría sin acceso a todos hasta publicar otro APK.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

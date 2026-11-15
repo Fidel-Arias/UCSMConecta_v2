@@ -79,14 +79,9 @@ class TokenStorageAndroid(context: Context): TokenStorage {
 
     override suspend fun getAccessToken(): String? {
         val prefsInstance = prefs ?: return null
-        val token = prefsInstance.getString("jwt_token", null)
-        val timestamp = prefsInstance.getLong("token_timestamp", 0L)
-
-        if (token != null && System.currentTimeMillis() - timestamp > 86400000L) {
-            clear()
-            return null
-        }
-        return token
+        // La vigencia la decide el servidor: si el token venció responde 401 y la app lo renueva con el refresh token.
+        // Antes se borraba a las 24 h por cuenta propia y obligaba a iniciar sesión aunque el refresh siguiera vigente.
+        return prefsInstance.getString("jwt_token", null)
     }
 
     override suspend fun getRefreshToken(): String? {

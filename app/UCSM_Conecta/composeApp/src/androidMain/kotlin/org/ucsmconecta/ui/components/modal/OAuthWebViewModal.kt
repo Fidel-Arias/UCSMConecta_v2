@@ -2,7 +2,12 @@ package org.ucsmconecta.ui.components.modal
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
+import android.view.WindowManager
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
@@ -21,6 +26,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +43,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import org.json.JSONObject
+import org.ucsmconecta.core.BuildConfig
+import org.ucsmconecta.core.security.CredentialRules
+import org.ucsmconecta.core.security.SavedCredentials
 import org.ucsmconecta.ui.components.icons.getIconError
 import org.ucsmconecta.ui.theme.PrimaryColor
 
@@ -42,9 +54,14 @@ import org.ucsmconecta.ui.theme.PrimaryColor
 actual fun OAuthWebViewModal(
     url: String,
     onDismiss: () -> Unit,
-    onCodeReceived: (String) -> Unit
+    onCodeReceived: (String) -> Unit,
+    savedCredentials: SavedCredentials?,
+    onCredentialsCaptured: (SavedCredentials) -> Unit
 ) {
     var isLoading by remember { mutableStateOf(true) }
+    val apiUri = remember { Uri.parse(BuildConfig.BASE_URL) }
+    // Solo en builds de desarrollo: permite inspeccionar el WebView desde el computador
+    remember { WebView.setWebContentsDebuggingEnabled(BuildConfig.IS_DEBUG) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -54,6 +71,14 @@ actual fun OAuthWebViewModal(
             dismissOnClickOutside = false
         )
     ) {
+        // La contraseña se escribe en esta ventana: en producción se impide capturarla en pantalla y verla en recientes
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            if (!BuildConfig.IS_DEBUG) {
+                dialogWindow?.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+
         Surface(
             modifier = Modifier
                 .fillMaxSize()
@@ -113,20 +138,57 @@ actual fun OAuthWebViewModal(
                             WebView(context).apply {
                                 clearCache(true)
                                 clearHistory()
+                                @Suppress("SetJavaScriptEnabled")
                                 settings.javaScriptEnabled = true
                                 settings.domStorageEnabled = true
                                 settings.loadWithOverviewMode = true
                                 settings.useWideViewPort = true
+                                // El WebView solo debe hablar con el servidor de la app, por HTTPS y sin acceso a archivos del teléfono
+                                settings.allowFileAccess = false
+                                settings.allowContentAccess = false
+                                settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                                settings.javaScriptCanOpenWindowsAutomatically = false
+                                settings.setSupportMultipleWindows(false)
+                                settings.setGeolocationEnabled(false)
+
+                                // Solo la página de login del servidor puede entregar o recibir los datos guardados
+                                val onLoginPage = java.util.concurrent.atomic.AtomicBoolean(false)
+                                val main = Handler(Looper.getMainLooper())
+                                fun isApiUrl(u: Uri) =
+                                    u.scheme == apiUri.scheme && u.host == apiUri.host && u.port == apiUri.port
+                                fun isLoginPage(u: Uri) = isApiUrl(u) && u.path == "/login"
+
+                                addJavascriptInterface(object {
+                                    @JavascriptInterface
+                                    fun capture(kind: String?, identifier: String?, password: String?) {
+                                        if (!onLoginPage.get()) return
+                                        val creds = CredentialRules.sanitize(kind, identifier, password) ?: return
+                                        main.post { onCredentialsCaptured(creds) }
+                                    }
+                                }, "UcsmCreds")
 
                                 webViewClient = object : WebViewClient() {
                                     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                         super.onPageStarted(view, url, favicon)
                                         isLoading = true
+                                        onLoginPage.set(url?.let { isLoginPage(Uri.parse(it)) } == true)
                                     }
 
                                     override fun onPageFinished(view: WebView?, url: String?) {
                                         super.onPageFinished(view, url)
                                         isLoading = false
+                                        onLoginPage.set(url?.let { isLoginPage(Uri.parse(it)) } == true)
+                                        val saved = savedCredentials
+                                        if (onLoginPage.get() && saved != null) {
+                                            // Precarga el formulario; no lo envía (un intento con una contraseña vieja contaría para el bloqueo)
+                                            view?.evaluateJavascript(
+                                                "window.ucsmFill && window.ucsmFill(" +
+                                                    "${JSONObject.quote(saved.kind)}," +
+                                                    "${JSONObject.quote(saved.identifier)}," +
+                                                    "${JSONObject.quote(saved.password.orEmpty())})",
+                                                null
+                                            )
+                                        }
                                     }
 
                                     override fun shouldOverrideUrlLoading(
@@ -159,7 +221,8 @@ actual fun OAuthWebViewModal(
                                             }
                                             return true
                                         }
-                                        return false
+                                        // Cualquier otra dirección que no sea el servidor de la app se bloquea
+                                        return !isApiUrl(Uri.parse(redirectUrl))
                                     }
                                 }
                                 loadUrl(url)

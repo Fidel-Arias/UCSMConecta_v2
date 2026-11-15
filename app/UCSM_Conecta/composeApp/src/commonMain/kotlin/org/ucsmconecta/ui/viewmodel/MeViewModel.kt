@@ -27,6 +27,7 @@ import org.ucsmconecta.domain.usecase.RegisterToPresentationUseCase
 import org.ucsmconecta.domain.usecase.VotePresentationUseCase
 
 import org.ucsmconecta.core.errors.UnauthorizedException
+import org.ucsmconecta.core.security.getCredentialStore
 import org.ucsmconecta.core.security.TokenStorage
 import org.ucsmconecta.data.network.ApiService
 
@@ -246,6 +247,8 @@ class MeViewModel(
                 // Ignorar fallos de red al revocar token durante logout
             } finally {
                 tokenStorage?.clear()
+                // Cerrar sesión borra la contraseña guardada en el teléfono; el usuario se conserva para precargarlo
+                try { getCredentialStore().forgetPassword() } catch (_: Exception) {}
                 _isSessionExpired.value = true
             }
         }

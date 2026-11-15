@@ -14,6 +14,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import org.ucsmconecta.core.security.SavedCredentials
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,7 +43,9 @@ import platform.darwin.NSObject
 actual fun OAuthWebViewModal(
     url: String,
     onDismiss: () -> Unit,
-    onCodeReceived: (String) -> Unit
+    onCodeReceived: (String) -> Unit,
+    savedCredentials: SavedCredentials?,
+    onCredentialsCaptured: (SavedCredentials) -> Unit
 ) {
     var isLoading by remember { mutableStateOf(true) }
 

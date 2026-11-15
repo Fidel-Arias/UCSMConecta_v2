@@ -32,6 +32,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +48,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.Font
 import org.ucsmconecta.mod.core.network.createHttpClient
+import org.ucsmconecta.mod.core.security.SavedCredentials
+import org.ucsmconecta.mod.core.security.getCredentialStore
 import org.ucsmconecta.mod.core.security.getTokenStorage
 import org.ucsmconecta.mod.data.model.uistate.UiState
 import org.ucsmconecta.mod.data.network.ApiService
@@ -105,20 +109,37 @@ fun LoginCard(
 
     val uiState by viewModel.uiState.collectAsState()
 
+    // Datos guardados en el teléfono: precargan el formulario. Lo que se escribe queda pendiente y solo se guarda
+    // si el login resulta correcto, para no guardar una contraseña equivocada.
+    val credentialStore = remember { getCredentialStore() }
+    var savedCredentials by remember { mutableStateOf<SavedCredentials?>(null) }
+    var pendingCredentials by remember { mutableStateOf<SavedCredentials?>(null) }
+
     LaunchedEffect(Unit) {
+        savedCredentials = credentialStore.load()
         if (uiState is UiState.Success) {
             viewModel.resetState()
         }
     }
 
+    LaunchedEffect(uiState) {
+        if (uiState is UiState.Error) pendingCredentials = null
+    }
+    val scope = rememberCoroutineScope()
+
     if (showOAuthModal && authorizeUrl.isNotBlank()) {
         OAuthWebViewModal(
             url = authorizeUrl,
-            onDismiss = { showOAuthModal = false },
+            onDismiss = {
+                showOAuthModal = false
+                pendingCredentials = null
+            },
             onCodeReceived = { code ->
                 showOAuthModal = false
                 viewModel.handleAuthorizationCode(code)
-            }
+            },
+            savedCredentials = savedCredentials,
+            onCredentialsCaptured = { pendingCredentials = it }
         )
     }
 
@@ -177,8 +198,11 @@ fun LoginCard(
                 is UiState.Idle -> {
                     InstitutionalLoginButton(
                         onClick = {
-                            authorizeUrl = viewModel.buildAuthorizeUrl()
-                            showOAuthModal = true
+                            scope.launch {
+                                savedCredentials = credentialStore.load()
+                                authorizeUrl = viewModel.buildAuthorizeUrl()
+                                showOAuthModal = true
+                            }
                         },
                         text = "Iniciar Sesión Institucional UCSM"
                     )
@@ -204,6 +228,12 @@ fun LoginCard(
                 }
                 is UiState.Success<*> -> {
                     LaunchedEffect(Unit) {
+                        // Se guardan antes de continuar: onLoginSuccess abre otra pantalla y resetState reinicia el estado
+                        pendingCredentials?.let {
+                            credentialStore.save(it.kind, it.identifier, it.password.orEmpty())
+                            savedCredentials = it
+                            pendingCredentials = null
+                        }
                         onLoginSuccess()
                         viewModel.resetState()
                     }
@@ -234,8 +264,11 @@ fun LoginCard(
 
                     InstitutionalLoginButton(
                         onClick = {
-                            authorizeUrl = viewModel.buildAuthorizeUrl()
-                            showOAuthModal = true
+                            scope.launch {
+                                savedCredentials = credentialStore.load()
+                                authorizeUrl = viewModel.buildAuthorizeUrl()
+                                showOAuthModal = true
+                            }
                         },
                         text = "Reintentar Sesión Institucional"
                     )
