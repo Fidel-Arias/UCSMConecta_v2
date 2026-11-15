@@ -578,3 +578,39 @@ body {
     animation: none !important;
   }
 }
+
+
+/* Selector de forma de ingreso: correo o DNI */
+.cl-login08__tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 16px;
+  background: var(--cl-login08-peach);
+  border-radius: 12px;
+}
+.cl-login08__tab {
+  appearance: none;
+  border: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cl-login08-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.cl-login08__tab:hover {
+  color: var(--cl-login08-ink);
+}
+.cl-login08__tab[aria-selected="true"] {
+  background: #fff;
+  color: var(--cl-login08-leaf);
+  box-shadow: 0 1px 4px rgba(26, 46, 43, .15);
+}
+.cl-login08__tab:focus-visible {
+  outline: 2px solid var(--cl-login08-tomato);
+  outline-offset: 2px;
+}
