@@ -1,6 +1,7 @@
 package com.ucsm.conecta.ucsmconecta.shared.security
 
 import com.ucsm.conecta.ucsmconecta.shared.security.handler.RestAccessDeniedHandler
+import com.ucsm.conecta.ucsmconecta.shared.security.login.LoginIdentifierFilter
 import com.ucsm.conecta.ucsmconecta.shared.security.handler.RestAuthenticationEntryPoint
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
@@ -15,6 +16,7 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.web.PortMapper
 import org.springframework.security.web.PortMapperImpl
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 import org.springframework.web.cors.CorsConfigurationSource
@@ -169,6 +171,11 @@ class SecurityConfig(
                     .failureHandler(loginFailureHandler)
                     .permitAll()
             }
+
+            /*
+             * Valida y normaliza el usuario (correo o DNI) antes de autenticar.
+             */
+            .addFilterBefore(LoginIdentifierFilter(), UsernamePasswordAuthenticationFilter::class.java)
 
             /*
              * Bearer JWT para Mobile/API.
