@@ -4,6 +4,8 @@ import {
   Sparkles, 
   Lock, 
   User, 
+  Mail,
+  IdCard,
   Eye, 
   EyeOff, 
   Loader2, 
@@ -14,6 +16,7 @@ import {
 
 import appLogo from '../../ic_app.png';
 import { ChangePasswordForm } from './ChangePasswordForm';
+import { detectLoginType, validateIdentifier, MAX_IDENTIFIER_LENGTH } from '../../lib/loginIdentifier';
 
 export const LoginForm: React.FC = () => {
   const { login } = useAuth();
@@ -24,12 +27,18 @@ export const LoginForm: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [view, setView] = useState<'login' | 'change-password'>('login');
   const [notice, setNotice] = useState<string | null>(null);
+  const identifierType = detectLoginType(username);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isLoading) return; // Idempotencia: no permitir doble click
-    if (!username.trim() || !password) {
-      setErrorMessage('Por favor ingresa tu número de documento y contraseña.');
+    const identifierError = validateIdentifier(username);
+    if (identifierError) {
+      setErrorMessage(identifierError);
+      return;
+    }
+    if (!password) {
+      setErrorMessage('Ingresa tu contraseña.');
       return;
     }
 
@@ -40,7 +49,7 @@ export const LoginForm: React.FC = () => {
     try {
       await login(username.trim(), password);
     } catch (err: any) {
-      const msg = err.message || 'Credenciales inválidas. Verifica tu documento y contraseña.';
+      const msg = err.message || 'Credenciales inválidas. Verifica tu correo o DNI y tu contraseña.';
       setErrorMessage(msg);
     } finally {
       setIsLoading(false);
@@ -104,31 +113,45 @@ export const LoginForm: React.FC = () => {
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4 relative z-10">
           
-          {/* Document / Username */}
+          {/* Correo o DNI: un solo campo, el tipo se detecta al escribir */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              N° de Documento (DNI)
+            <label htmlFor="login-identifier" className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              Correo o DNI
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                <User className="w-4 h-4" />
+                {!username.trim() ? <User className="w-4 h-4" /> : identifierType === 'email' ? <Mail className="w-4 h-4 text-[#28ad94]" /> : <IdCard className="w-4 h-4 text-[#28ad94]" />}
               </div>
               <input
+                id="login-identifier"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Ej. 72345678"
+                placeholder="Correo institucional o DNI"
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="next"
+                maxLength={MAX_IDENTIFIER_LENGTH}
+                aria-describedby="login-identifier-help"
                 disabled={isLoading}
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#3EC4AB] focus:border-transparent transition-all"
               />
             </div>
+            <p id="login-identifier-help" className="text-[11px] text-slate-400 font-medium" aria-live="polite">
+              {!username.trim()
+                ? 'Ej. nombre@ucsm.edu.pe o 72345678'
+                : identifierType === 'email'
+                  ? 'Ingresarás con tu correo.'
+                  : 'Ingresarás con tu DNI.'}
+            </p>
           </div>
 
           {/* Password */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+              <label htmlFor="login-password" className="text-xs font-bold text-slate-700 dark:text-slate-300">
                 Contraseña
               </label>
               <span className="text-[11px] text-slate-400 font-medium">
@@ -140,16 +163,20 @@ export const LoginForm: React.FC = () => {
                 <Lock className="w-4 h-4" />
               </div>
               <input
+                id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
+                maxLength={256}
                 autoComplete="current-password"
                 disabled={isLoading}
                 className="w-full pl-10 pr-11 py-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl text-xs sm:text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-[#3EC4AB] focus:border-transparent transition-all"
               />
               <button
                 type="button"
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-pressed={showPassword}
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >

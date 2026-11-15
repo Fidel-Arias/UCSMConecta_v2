@@ -42,7 +42,7 @@ class ApiClient {
     if (res.url && res.url.includes('error=true')) {
       throw {
         status: 401,
-        message: 'Credenciales inválidas. Por favor, verifica tu número de documento y contraseña.',
+        message: 'Credenciales inválidas. Verifica tu correo o DNI y tu contraseña.',
       } as ApiError;
     }
 
