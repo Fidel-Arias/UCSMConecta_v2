@@ -21,10 +21,10 @@
             <img class="cl-login08__logo" th:src="@{/images/logo_ucsm.webp}" src="images/logo_ucsm.webp" alt="Logo UCSM">
           </div>
           <h1 class="cl-login08__title" id="cl-login08-title">¡Hola, Bienvenido a la UCSM!</h1>
-          <p class="cl-login08__sub">Ingresa tu correo y contraseña para acceder a tu congreso.</p>
+          <p class="cl-login08__sub">Elige cómo quieres ingresar y escribe tu contraseña para acceder a tu congreso.</p>
 
           <div th:if="${param.error}" class="cl-login08__error cl-login08__error--global" style="display: flex; margin: 0 0 16px 6px;">
-            Credenciales inválidas. Por favor, verifica tu correo y contraseña.
+            Credenciales inválidas. Por favor, verifica tus datos y contraseña.
           </div>
 
           <div th:if="${param.locked}" class="cl-login08__error cl-login08__error--global" style="display: flex; margin: 0 0 16px 6px;">
@@ -37,9 +37,16 @@
 
           <form class="cl-login08__form" th:action="@{/login}" action="/login" method="post" data-form novalidate>
             <input type="hidden" th:if="${_csrf}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <input type="hidden" name="loginType" value="email" data-login-type>
+
+            <div class="cl-login08__tabs" role="tablist" aria-label="Forma de ingreso">
+              <button class="cl-login08__tab" type="button" role="tab" id="cl-login08-tab-email" aria-selected="true" aria-controls="cl-login08-user" data-tab="email">Correo</button>
+              <button class="cl-login08__tab" type="button" role="tab" id="cl-login08-tab-dni" aria-selected="false" aria-controls="cl-login08-user" data-tab="dni">DNI</button>
+            </div>
+
             <div class="cl-login08__field" data-field>
-              <label class="cl-login08__label" for="cl-login08-user">Correo electrónico</label>
-              <input class="cl-login08__input" id="cl-login08-user" name="username" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" required data-msg="Por favor, ingresa tu correo electrónico." aria-describedby="cl-login08-user-err">
+              <label class="cl-login08__label" for="cl-login08-user" data-user-label>Correo electrónico</label>
+              <input class="cl-login08__input" id="cl-login08-user" name="username" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" required placeholder="usuario@ucsm.edu.pe" data-msg="Por favor, ingresa tu correo electrónico." aria-describedby="cl-login08-user-err">
               <p class="cl-login08__error" id="cl-login08-user-err" data-error></p>
             </div>
             <div class="cl-login08__field" data-field>

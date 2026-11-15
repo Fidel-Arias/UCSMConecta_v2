@@ -18,11 +18,13 @@ class LoginFailureHandler(
     private val redirect = DefaultRedirectStrategy()
 
     override fun onAuthenticationFailure(request: HttpServletRequest, response: HttpServletResponse, exception: AuthenticationException) {
+        // se conserva la pestaña elegida (correo o DNI) para que el usuario no tenga que cambiarla de nuevo
+        val type = LoginIdentifier.safeType(request.getParameter("loginType"))?.let { "&type=$it" }.orEmpty()
         val target = when (exception) {
-            is LockedException -> "/login?locked=true"
+            is LockedException -> "/login?locked=true$type"
             is BadCredentialsException ->
-                if (attempts.recordFailure(request.getParameter("username"))) "/login?locked=true" else "/login?error=true"
-            else -> "/login?error=true"
+                if (attempts.recordFailure(request.getParameter("username"))) "/login?locked=true$type" else "/login?error=true$type"
+            else -> "/login?error=true$type"
         }
         redirect.sendRedirect(request, response, target)
     }
