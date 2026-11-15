@@ -1,4 +1,5 @@
 import { apiClient } from './apiClient';
+import { normalizeIdentifier } from '../lib/loginIdentifier';
 import type {
   MeProfileResponse,
   MeCongressResponse,
@@ -34,8 +35,12 @@ export const portalApi = {
     // 1. Obtener CSRF token previo para evitar 403 Forbidden
     const csrfToken = await this.getCsrfToken();
 
+    // Correo en minúsculas y sin espacios. loginType es solo una pista: el servidor vuelve a validar el formato
+    // y, si un servidor antiguo no lo conoce, lo ignora y el ingreso sigue funcionando igual.
+    const identifier = normalizeIdentifier(username);
     const formData = new URLSearchParams();
-    formData.append('username', username.trim());
+    formData.append('username', identifier.value);
+    formData.append('loginType', identifier.type);
     formData.append('password', password);
 
     const extraHeaders: Record<string, string> = {};
@@ -63,7 +68,7 @@ export const portalApi = {
   }): Promise<void> {
     await apiClient.post('/api/v2/auth/change-password', {
       ...data,
-      username: data.username.trim(),
+      username: normalizeIdentifier(data.username).value,
     });
   },
 

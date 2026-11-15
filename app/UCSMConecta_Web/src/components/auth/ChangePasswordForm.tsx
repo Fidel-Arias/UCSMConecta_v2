@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import appLogo from '../../ic_app.png';
+import { MAX_IDENTIFIER_LENGTH, validateIdentifier } from '../../lib/loginIdentifier';
 
 interface Props {
   /** Lo que el usuario ya escribió en el login, para no pedírselo otra vez. */
@@ -52,8 +53,13 @@ export const ChangePasswordForm: React.FC<Props> = ({ initialUsername, onBack, o
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isLoading) return;
-    if (!username.trim() || !currentPassword) {
-      setErrorMessage('Escribe tu documento (o correo) y tu contraseña actual.');
+    const identifierError = validateIdentifier(username);
+    if (identifierError) {
+      setErrorMessage(identifierError);
+      return;
+    }
+    if (!currentPassword) {
+      setErrorMessage('Escribe tu contraseña actual.');
       return;
     }
     const problem = validateNewPassword(username, currentPassword, newPassword, confirmPassword);
@@ -140,17 +146,22 @@ export const ChangePasswordForm: React.FC<Props> = ({ initialUsername, onBack, o
 
         <form onSubmit={handleSubmit} className="space-y-4 relative z-10">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">N° de Documento (DNI) o correo</label>
+            <label htmlFor="change-identifier" className="text-xs font-bold text-slate-700 dark:text-slate-300">Correo o DNI</label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                 <User className="w-4 h-4" />
               </div>
               <input
+                id="change-identifier"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Ej. 72345678"
+                placeholder="Correo institucional o DNI"
                 autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                maxLength={MAX_IDENTIFIER_LENGTH}
                 disabled={isLoading}
                 className={inputClass.replace('pr-11', 'pr-4')}
               />
