@@ -3,6 +3,12 @@ package com.ucsm.conecta.ucsmconecta.attendance.application
 import com.ucsm.conecta.ucsmconecta.attendance.api.dto.AttendanceResponse
 import com.ucsm.conecta.ucsmconecta.attendance.api.dto.CancelAttendanceRequest
 import com.ucsm.conecta.ucsmconecta.attendance.api.dto.CreateAttendanceRequest
+import com.ucsm.conecta.ucsmconecta.attendance.api.dto.DeleteAttendanceRequest
+import com.ucsm.conecta.ucsmconecta.attendance.api.dto.DeletedAttendanceResponse
+import com.ucsm.conecta.ucsmconecta.audit.application.AuditLogService
+import com.ucsm.conecta.ucsmconecta.vote.infraestructure.persistence.VoteJpaRepository
+import com.ucsm.conecta.ucsmconecta.shared.util.ClientIp
+import com.ucsm.conecta.ucsmconecta.shared.util.JsonText
 import com.ucsm.conecta.ucsmconecta.attendance.domain.AttendanceCancellationSource
 import com.ucsm.conecta.ucsmconecta.attendance.domain.AttendanceStatus
 import com.ucsm.conecta.ucsmconecta.attendance.infraestructure.persistence.AttendanceJpaEntity
@@ -45,7 +51,9 @@ class AttendanceService(
     UuidV7Generator,
 
     private val applicationEventPublisher:
-    ApplicationEventPublisher
+    ApplicationEventPublisher,
+    private val voteRepository: VoteJpaRepository,
+    private val auditLogService: AuditLogService
 ) {
 
     @Transactional
@@ -342,56 +350,141 @@ class AttendanceService(
         congressCode: UUID,
         status: AttendanceStatus?,
         page: Int,
-        size: Int
+        size: Int,
+        q: String? = null,
+        date: java.time.LocalDate? = null
     ): PageResponse<AttendanceResponse> {
 
-        val pageable =
-            PageRequest.of(
-                page,
-                size,
-                Sort.by(
-                    Sort.Direction.DESC,
-                    "attendedAt"
-                )
-            )
+        val pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "attendedAt"))
 
-        val result =
-            attendanceRepository
-                .findByCongress(
-                    congressCode =
-                        congressCode,
+        // Sin comodines de LIKE: el texto se busca tal cual (DNI que empieza por, o parte del nombre)
+        val text = q.orEmpty().trim().lowercase().replace(Regex("[%_\\\\]"), "")
 
-                    status =
-                        status,
+        val result = attendanceRepository.searchForAdmin(
+            congressCode = congressCode,
+            status = status,
+            from = date ?: java.time.LocalDate.of(1900, 1, 1),
+            to = date ?: java.time.LocalDate.of(9999, 12, 31),
+            q = text,
+            pageable = pageable
+        )
 
-                    pageable =
-                        pageable
-                )
+        val withVote = result.content.mapNotNull { it.id }
+            .takeIf { it.isNotEmpty() }
+            ?.let { voteRepository.findAttendanceIdsWithVote(it).toSet() }
+            .orEmpty()
 
         return PageResponse(
-            content =
-                result.content.map {
-                    toResponse(it)
-                },
-
-            page =
-                result.number,
-
-            size =
-                result.size,
-
-            totalElements =
-                result.totalElements,
-
-            totalPages =
-                result.totalPages,
-
-            first =
-                result.isFirst,
-
-            last =
-                result.isLast
+            content = result.content.map { toResponse(it).copy(hasVote = it.id in withVote) },
+            page = result.number,
+            size = result.size,
+            totalElements = result.totalElements,
+            totalPages = result.totalPages,
+            first = result.isFirst,
+            last = result.isLast
         )
+    }
+
+    /**
+     * Elimina DEFINITIVAMENTE una asistencia (y su voto, si lo tiene) y deja constancia en la auditoría, en la misma
+     * transacción: si no se puede registrar la auditoría, la asistencia no se elimina.
+     * La inscripción a la ponencia no se toca: la persona sigue inscrita, solo deja de constar que asistió.
+     */
+    @Transactional
+    fun delete(
+        congressCode: UUID,
+        attendanceCode: UUID,
+        request: DeleteAttendanceRequest,
+        authentication: Authentication,
+        client: ClientIp
+    ): DeletedAttendanceResponse {
+
+        val attendance = attendanceRepository.findByCodeAndCongressCodeWithDetails(
+            attendanceCode = attendanceCode,
+            congressCode = congressCode
+        ) ?: throw ResourceNotFoundException(
+            errorCode = "ATTENDANCE_NOT_FOUND",
+            message = "Registro de asistencia no encontrado"
+        )
+
+        val userId = getCurrentInternalUserId(authentication)
+        val attendanceId = requireNotNull(attendance.id)
+        val vote = voteRepository.findByAttendanceId(attendanceId)
+
+        val registration = attendance.presentationRegistration
+        val session = registration.presentationSession
+        val participantCongress = registration.participantCongress
+        val person = participantCongress.participant.person
+        val block = registration.timeBlock
+
+        // Foto de lo que se elimina: después de borrarla ya no se podría reconstruir
+        val before = JsonText.obj(
+            "congressCode" to congressCode,
+            "attendanceCode" to attendance.code,
+            "status" to attendance.status.name,
+            "attendedAt" to attendance.attendedAt,
+            "cancelledAt" to attendance.cancelledAt,
+            "cancellationReason" to attendance.cancellationReason,
+            "registrationCode" to registration.code,
+            "participant" to mapOf(
+                "personCode" to person.code,
+                "participantCode" to participantCongress.participant.code,
+                "documentNumber" to person.documentNumber,
+                "fullName" to listOfNotNull(person.names, person.paternalSurname, person.maternalSurname).joinToString(" ")
+            ),
+            "session" to mapOf(
+                "sessionCode" to session.code,
+                "presentation" to session.presentation.title,
+                "location" to session.location.name,
+                "date" to block.conferenceDay.date,
+                "startTime" to block.startTime,
+                "endTime" to block.endTime
+            ),
+            "vote" to vote?.let { mapOf("code" to it.code, "score" to it.score) }
+        )
+        val after = JsonText.obj(
+            "reason" to request.reason.trim(),
+            "deletedVote" to (vote != null),
+            "ipSource" to client.source,
+            "ipIsPublic" to client.isPublic,
+            "forwardedFor" to client.forwardedFor
+        )
+
+        // El voto depende de la asistencia (FK RESTRICT): primero el voto, luego la asistencia
+        if (vote != null) {
+            voteRepository.delete(vote)
+            voteRepository.flush()
+        }
+        attendanceRepository.delete(attendance)
+        attendanceRepository.flush()
+
+        val auditId = auditLogService.logEventReturningId(
+            action = "ATTENDANCE_DELETED",
+            entityType = "Attendance",
+            entityId = attendanceId,
+            oldValues = before,
+            newValues = after,
+            ipAddress = client.address,
+            userAgent = client.userAgent,
+            userId = userId
+        )
+
+        // Aforo en vivo: se avisa con el mismo tipo que usa "cancelar" para no romper a las apps ya publicadas
+        val sessionCode = requireNotNull(session.code)
+        applicationEventPublisher.publishEvent(
+            PresentationRegistrationChangedEvent(
+                type = "ATTENDANCE_CANCELLED",
+                congressCode = congressCode,
+                sessionCode = sessionCode,
+                registeredCount = registrationRepository.countActiveByPresentationSessionCode(sessionCode).toInt(),
+                capacity = session.location.capacity,
+                registrationCode = registration.code,
+                attendanceCode = attendance.code,
+                attendedAt = null
+            )
+        )
+
+        return DeletedAttendanceResponse(code = attendance.code, deletedVote = vote != null, auditId = auditId)
     }
 
     private fun normalizeOptionalText(
