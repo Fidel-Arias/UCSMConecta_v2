@@ -116,7 +116,8 @@ export const PresentationTab: React.FC<PresentationTabProps> = ({ selectedCongre
       setSpeakers(activeSpeakersOnly);
 
       const dRes = await sessionsApi.getConferenceDays(selectedCongressCode);
-      setDays(dRes.content);
+      // Solo días activos: el backend rechaza programar en un día inactivo
+      setDays(dRes.content.filter((d) => d.isActive));
 
       const locRes = await sessionsApi.getLocations(true);
       const activeLocations = locRes.content.filter((loc) => loc.isActive);
@@ -127,9 +128,13 @@ export const PresentationTab: React.FC<PresentationTabProps> = ({ selectedCongre
   };
 
   useEffect(() => {
+    // Al cambiar de día (o de congreso) el bloque elegido ya no corresponde
+    setSelectedTimeBlockCode('');
+    setTimeBlocks([]);
     if (selectedCongressCode && selectedDayCode) {
       sessionsApi.getTimeBlocks(selectedCongressCode, selectedDayCode).then((res) => {
-        setTimeBlocks(res.content);
+        // Solo bloques activos: el backend rechaza programar en un bloque inactivo
+        setTimeBlocks(res.content.filter((b) => b.isActive));
       });
     }
   }, [selectedCongressCode, selectedDayCode]);
@@ -497,7 +502,9 @@ export const PresentationTab: React.FC<PresentationTabProps> = ({ selectedCongre
 
                       <button
                         onClick={() => handleOpenScheduleModal(p)}
-                        className="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold hover:bg-slate-800 flex items-center gap-1.5"
+                        disabled={!p.isActive}
+                        title={p.isActive ? undefined : 'Activa la ponencia para programarla'}
+                        className="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold hover:bg-slate-800 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <Clock className="w-3.5 h-3.5 text-[#3EC4AB]" />
                         <span>Programar Hora / Aula</span>
@@ -809,7 +816,11 @@ export const PresentationTab: React.FC<PresentationTabProps> = ({ selectedCongre
                   required
                   className="w-full px-3 py-2 rounded-xl border text-xs dark:bg-slate-800 dark:text-white"
                 >
-                  <option value="">-- Seleccionar Bloque Horario --</option>
+                  <option value="">
+                    {selectedDayCode && timeBlocks.length === 0
+                      ? '-- No hay bloques activos en este día --'
+                      : '-- Seleccionar Bloque Horario --'}
+                  </option>
                   {timeBlocks.map((b) => (
                     <option key={b.code} value={b.code}>
                       {b.startTime.substring(0, 5)} - {b.endTime.substring(0, 5)} hrs
