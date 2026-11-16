@@ -73,3 +73,37 @@ export interface ParticipantLookup {
     acronym?: string;
   };
 }
+
+/** Asistencia tal como la devuelve el listado de gestión (GET /api/v2/congresses/{c}/attendances). */
+export interface AdminAttendance {
+  code: string;
+  status: 'PRESENT' | 'CANCELLED';
+  attendedAt: string;
+  cancelledAt: string | null;
+  cancellationReason: string | null;
+  hasVote: boolean;
+  registration: {
+    code: string;
+    participant: { fullName: string; documentNumber: string };
+    session: {
+      code: string;
+      presentation: { title: string };
+      timeBlock: { date: string; startTime: string; endTime: string };
+      location: { name: string };
+    };
+  };
+}
+
+export interface AttendanceSearchParams {
+  q?: string;
+  date?: string;
+  status?: 'PRESENT' | 'CANCELLED' | '';
+  page?: number;
+  size?: number;
+}
+
+export interface DeletedAttendanceResult {
+  code: string;
+  deletedVote: boolean;
+  auditId: number | null;
+}

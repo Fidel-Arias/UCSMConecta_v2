@@ -82,6 +82,73 @@ interface AttendanceJpaRepository :
         pageable: Pageable
     ): Page<AttendanceJpaEntity>
 
+    /**
+     * Listado del panel: con los datos de la persona y la sesión ya cargados (sin consultas por fila), filtrable por
+     * estado, día y texto (DNI que empieza por, o parte del nombre). [q] llega en minúsculas y sin comodines.
+     */
+    @Query(
+        value = """
+        SELECT a
+        FROM AttendanceJpaEntity a
+        JOIN FETCH a.presentationRegistration pr
+        JOIN FETCH pr.participantCongress pc
+        JOIN FETCH pc.participant participant
+        JOIN FETCH participant.person person
+        JOIN FETCH pc.congress congress
+        JOIN FETCH pr.presentationSession ps
+        JOIN FETCH ps.presentation presentation
+        JOIN FETCH ps.location location
+        JOIN FETCH pr.timeBlock tb
+        JOIN FETCH tb.conferenceDay cd
+        WHERE congress.code = :congressCode
+          AND (:status IS NULL OR a.status = :status)
+          AND cd.date BETWEEN :from AND :to
+          AND (
+                :q = ''
+                OR person.documentNumber LIKE CONCAT(:q, '%')
+                OR LOWER(CONCAT(person.names, ' ', person.paternalSurname, ' ', COALESCE(person.maternalSurname, ''))) LIKE CONCAT('%', :q, '%')
+          )
+        """,
+        countQuery = """
+        SELECT COUNT(a)
+        FROM AttendanceJpaEntity a
+        JOIN a.presentationRegistration pr
+        JOIN pr.participantCongress pc
+        JOIN pc.participant participant
+        JOIN participant.person person
+        JOIN pc.congress congress
+        JOIN pr.timeBlock tb
+        JOIN tb.conferenceDay cd
+        WHERE congress.code = :congressCode
+          AND (:status IS NULL OR a.status = :status)
+          AND cd.date BETWEEN :from AND :to
+          AND (
+                :q = ''
+                OR person.documentNumber LIKE CONCAT(:q, '%')
+                OR LOWER(CONCAT(person.names, ' ', person.paternalSurname, ' ', COALESCE(person.maternalSurname, ''))) LIKE CONCAT('%', :q, '%')
+          )
+        """
+    )
+    fun searchForAdmin(
+        @Param("congressCode")
+        congressCode: UUID,
+
+        @Param("status")
+        status: AttendanceStatus?,
+
+        // Rango de fechas (PostgreSQL no puede tipar un parámetro nulo en "IS NULL"): un día = from == to
+        @Param("from")
+        from: java.time.LocalDate,
+
+        @Param("to")
+        to: java.time.LocalDate,
+
+        @Param("q")
+        q: String,
+
+        pageable: Pageable
+    ): Page<AttendanceJpaEntity>
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
     @Query(

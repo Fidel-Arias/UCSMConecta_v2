@@ -6,7 +6,11 @@ import type {
   DataResponseAforo,
   DataResponseAsistenciaRegistrada,
   ParticipantLookup,
+  AdminAttendance,
+  AttendanceSearchParams,
+  DeletedAttendanceResult,
 } from '../types/attendanceTypes';
+import type { PageResponse } from '../../schools/types/schoolTypes';
 
 export const attendanceApi = {
   /**
@@ -91,5 +95,43 @@ export const attendanceApi = {
       }
       return null;
     }
+  },
+
+  /**
+   * Gestión de asistencias: búsqueda por DNI/nombre y por día.
+   */
+  async searchAttendances(
+    congressCode: string,
+    params: AttendanceSearchParams = {}
+  ): Promise<PageResponse<AdminAttendance>> {
+    const response = await apiClient.get<PageResponse<AdminAttendance>>(
+      `/api/v2/congresses/${congressCode}/attendances`,
+      {
+        params: {
+          q: params.q || undefined,
+          date: params.date || undefined,
+          status: params.status || undefined,
+          page: params.page ?? 0,
+          size: params.size ?? 20,
+        },
+      }
+    );
+    return response.data;
+  },
+
+  /**
+   * Elimina DEFINITIVAMENTE una asistencia (y su voto). Solo SUPER_ADMIN y ADMIN; queda en la auditoría con
+   * el usuario, la IP pública y el motivo.
+   */
+  async deleteAttendance(
+    congressCode: string,
+    attendanceCode: string,
+    reason: string
+  ): Promise<DeletedAttendanceResult> {
+    const response = await apiClient.delete<DeletedAttendanceResult>(
+      `/api/v2/congresses/${congressCode}/attendances/${attendanceCode}`,
+      { data: { reason } }
+    );
+    return response.data;
   },
 };

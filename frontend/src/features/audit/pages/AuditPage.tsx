@@ -93,6 +93,7 @@ export const AuditPage: React.FC = () => {
     try {
       const parsed = JSON.parse(jsonStr);
       if (parsed.details) return parsed.details;
+      if (parsed.reason) return `Motivo: ${parsed.reason}`;
       return JSON.stringify(parsed);
     } catch (e) {
       return jsonStr;
@@ -211,6 +212,7 @@ export const AuditPage: React.FC = () => {
               <option value="LOCATION_UPDATE">LOCATION_UPDATE</option>
               <option value="ADMIN_ROLE_ASSIGNED">ADMIN_ROLE_ASSIGNED</option>
               <option value="ATTENDANCE_RECORD">ATTENDANCE_RECORD</option>
+              <option value="ATTENDANCE_DELETED">ATTENDANCE_DELETED</option>
             </select>
           </div>
 
@@ -227,6 +229,7 @@ export const AuditPage: React.FC = () => {
               <option value="">-- Todas las Entidades --</option>
               <option value="ParticipantCongress">ParticipantCongress</option>
               <option value="Location">Location</option>
+              <option value="Attendance">Attendance</option>
               <option value="Congress">Congress</option>
               <option value="UserAccount">UserAccount</option>
             </select>
@@ -261,6 +264,7 @@ export const AuditPage: React.FC = () => {
                   <th className="p-4"># ID / Fecha</th>
                   <th className="p-4">Usuario Responsable</th>
                   <th className="p-4">Acción Realizada</th>
+                  <th className="p-4">IP</th>
                   <th className="p-4">Entidad Afectada</th>
                   <th className="p-4">Resumen de Detalle</th>
                   <th className="p-4 text-right">Ver JSON</th>
@@ -296,6 +300,12 @@ export const AuditPage: React.FC = () => {
                         )}`}
                       >
                         {log.action}
+                      </span>
+                    </td>
+
+                    <td className="p-4">
+                      <span className="font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300 block">
+                        {log.ipAddress || '—'}
                       </span>
                     </td>
 
