@@ -14,10 +14,16 @@ import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import org.springframework.web.servlet.resource.NoResourceFoundException
+import org.slf4j.LoggerFactory
+import org.springframework.http.HttpMethod
+import org.springframework.web.ErrorResponse
+import org.springframework.web.HttpRequestMethodNotSupportedException
 import java.time.Instant
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
+
+    private val log = LoggerFactory.getLogger(javaClass)
 
     /*
      * IMPORTANTE:
@@ -318,8 +324,33 @@ class GlobalExceptionHandler {
     ): ResponseEntity<ApiError> {
 
         /*
-         * Más adelante agregaremos logging estructurado aquí.
-         *
+         * Los errores del propio Spring MVC (método no permitido, tipo de contenido no soportado, cabecera o parámetro
+         * ausente...) traen su estado HTTP: se devuelve ese 4xx y no un 500.
+         */
+        if (ex is ErrorResponse && ex.statusCode.is4xxClientError) {
+            val status = HttpStatus.valueOf(ex.statusCode.value())
+            val body = buildResponse(
+                status = status,
+                code = status.name,
+                message = when (status) {
+                    HttpStatus.METHOD_NOT_ALLOWED -> "Método no permitido para esta ruta"
+                    HttpStatus.UNSUPPORTED_MEDIA_TYPE -> "Tipo de contenido no soportado"
+                    HttpStatus.NOT_ACCEPTABLE -> "Formato de respuesta no disponible"
+                    else -> "Solicitud inválida"
+                },
+                request = request
+            ).body
+            val response = ResponseEntity.status(status)
+            if (ex is HttpRequestMethodNotSupportedException) {
+                ex.supportedHttpMethods?.let { response.allow(*it.toTypedArray<HttpMethod>()) }
+            }
+            return response.body(body)
+        }
+
+        // El detalle va al log (nunca al cliente): sin esto un 500 no deja rastro de su causa.
+        log.error("Error no controlado en {} {}", request.method, request.requestURI, ex)
+
+        /*
          * NUNCA devolver ex.message al cliente.
          */
         return buildResponse(

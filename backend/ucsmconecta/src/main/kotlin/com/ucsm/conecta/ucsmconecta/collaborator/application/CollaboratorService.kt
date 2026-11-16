@@ -89,10 +89,46 @@ class CollaboratorService(
                 }
             }
 
-            // 1. Buscar o Crear Persona
-            var person = personRepository.findByDocumentNumber(docNum)
-            if (person == null) {
-                person = PersonJpaEntity(
+            // ── Todo lo que puede fallar se comprueba ANTES de escribir nada ─────────────────────────────────────
+            val existingPerson = personRepository.findByDocumentNumber(docNum)
+            val existingParticipant = existingPerson?.id?.let { participantRepository.findByPersonId(it) }
+
+            val participantType = if (existingParticipant == null) {
+                participantTypeRepository.findById(request.tipoParticipanteId).orElse(null)
+                    ?: return DataResponseCollaborator(error = "Tipo de participante no válido.")
+            } else null
+
+            val school = if (existingParticipant == null) {
+                (if (!escuelaCod.isNullOrBlank()) {
+                    runCatching { UUID.fromString(escuelaCod) }.getOrNull()?.let {
+                        professionalSchoolRepository.findByCode(it)
+                    } ?: professionalSchoolRepository.findAll().firstOrNull()
+                } else {
+                    professionalSchoolRepository.findAll().firstOrNull()
+                }) ?: return DataResponseCollaborator(error = "Escuela profesional no encontrada.")
+            } else null
+
+            val congress = (if (!congresoCod.isNullOrBlank()) {
+                runCatching { UUID.fromString(congresoCod) }.getOrNull()?.let {
+                    congressRepository.findByCode(it)
+                } ?: congressRepository.findAll().firstOrNull()
+            } else {
+                congressRepository.findAll().firstOrNull()
+            }) ?: return DataResponseCollaborator(error = "Congreso no encontrado.")
+            val congressId = requireNotNull(congress.id)
+
+            if (existingParticipant?.id != null &&
+                participantCongressRepository.existsByParticipantIdAndCongressId(existingParticipant.id!!, congressId)
+            ) {
+                return DataResponseCollaborator(
+                    error = "El participante con DNI $docNum ya se encuentra matriculado en este congreso."
+                )
+            }
+
+            // ── Escrituras ───────────────────────────────────────────────────────────────────────────────────────
+            // Una persona que ya existe NO se modifica (ni nombres, ni correo): quien registra solo la matricula.
+            val person = existingPerson ?: personRepository.save(
+                PersonJpaEntity(
                     code = uuidV7Generator.generate(),
                     names = request.nombres.trim().uppercase(),
                     paternalSurname = request.apPaterno.trim().uppercase(),
@@ -101,108 +137,38 @@ class CollaboratorService(
                     email = emailClean,
                     isActive = true
                 )
-                person = personRepository.save(person)
-            } else {
-                person.names = request.nombres.trim().uppercase()
-                person.paternalSurname = request.apPaterno.trim().uppercase()
-                if (request.apMaterno.isNotBlank()) person.maternalSurname = request.apMaterno.trim().uppercase()
-                if (!emailClean.isNullOrBlank()) person.email = emailClean
-                person = personRepository.save(person)
-            }
-
+            )
             val personId = requireNotNull(person.id)
 
-            // 2. Buscar o Crear UserAccount para acceso de participante
-            val rawPassword = request.password?.takeIf { it.isNotBlank() } ?: docNum
-            var userAccount = userAccountRepository.findByPersonId(personId)
-                ?: userAccountRepository.findByIdentifier(docNum)
-                ?: if (!emailClean.isNullOrBlank()) userAccountRepository.findByIdentifier(emailClean) else null
-
-            if (userAccount == null) {
-                userAccount = UserAccountJpaEntity(
-                    code = uuidV7Generator.generate(),
-                    person = person,
-                    passwordHash = passwordEncoder.encode(rawPassword)!!,
-                    isActive = true
+            // La cuenta de acceso solo se crea si la persona no tiene una. Una cuenta que ya existe (de participante,
+            // de personal o de administrador) no se toca: ni contraseña, ni estado, ni roles. Antes, enviar el DNI de
+            // alguien con una contraseña nueva le cambiaba la clave aunque la respuesta fuera un error.
+            if (userAccountRepository.findByPersonId(personId) == null) {
+                val rawPassword = request.password?.takeIf { it.isNotBlank() } ?: docNum
+                val userAccount = userAccountRepository.save(
+                    UserAccountJpaEntity(
+                        code = uuidV7Generator.generate(),
+                        person = person,
+                        passwordHash = passwordEncoder.encode(rawPassword)!!,
+                        isActive = true
+                    )
                 )
-                userAccount = userAccountRepository.save(userAccount)
-
                 val participantRole = roleRepository.findByRoleKey("ROLE_PARTICIPANT")
                     ?: roleRepository.findByRoleKey("PARTICIPANT")
                 if (participantRole != null) {
-                    userRoleRepository.save(
-                        UserRoleJpaEntity(
-                            user = userAccount,
-                            role = participantRole
-                        )
-                    )
-                }
-            } else {
-                if (!userAccount.isActive) {
-                    userAccount.isActive = true
-                }
-                if (!request.password.isNullOrBlank()) {
-                    userAccount.passwordHash = passwordEncoder.encode(request.password.trim())!!
-                }
-                userAccount = userAccountRepository.save(userAccount)
-
-                val activeRoles = userRoleRepository.findActiveRolesByUserId(userAccount.id!!)
-                if (activeRoles.none { it.role.roleKey == "ROLE_PARTICIPANT" || it.role.roleKey == "PARTICIPANT" }) {
-                    val participantRole = roleRepository.findByRoleKey("ROLE_PARTICIPANT")
-                        ?: roleRepository.findByRoleKey("PARTICIPANT")
-                    if (participantRole != null) {
-                        userRoleRepository.save(
-                            UserRoleJpaEntity(
-                                user = userAccount,
-                                role = participantRole
-                            )
-                        )
-                    }
+                    userRoleRepository.save(UserRoleJpaEntity(user = userAccount, role = participantRole))
                 }
             }
 
-            // 3. Buscar o Crear Participant
-            var participant = participantRepository.findByPersonId(personId)
-            if (participant == null) {
-                val participantType = participantTypeRepository.findById(request.tipoParticipanteId).orElse(null)
-                    ?: return DataResponseCollaborator(error = "Tipo de participante no válido.")
-
-                val school = if (!escuelaCod.isNullOrBlank()) {
-                    runCatching { UUID.fromString(escuelaCod) }.getOrNull()?.let {
-                        professionalSchoolRepository.findByCode(it)
-                    } ?: professionalSchoolRepository.findAll().firstOrNull()
-                } else {
-                    professionalSchoolRepository.findAll().firstOrNull()
-                } ?: return DataResponseCollaborator(error = "Escuela profesional no encontrada.")
-
-                participant = ParticipantJpaEntity(
+            val participant = existingParticipant ?: participantRepository.save(
+                ParticipantJpaEntity(
                     code = uuidV7Generator.generate(),
                     person = person,
-                    participantType = participantType,
-                    professionalSchool = school,
+                    participantType = participantType!!,
+                    professionalSchool = school!!,
                     isActive = true
                 )
-                participant = participantRepository.save(participant)
-            }
-
-            val participantId = requireNotNull(participant.id)
-
-            // 3. Buscar Congreso y Matricular
-            val congress = if (!congresoCod.isNullOrBlank()) {
-                runCatching { UUID.fromString(congresoCod) }.getOrNull()?.let {
-                    congressRepository.findByCode(it)
-                } ?: congressRepository.findAll().firstOrNull()
-            } else {
-                congressRepository.findAll().firstOrNull()
-            } ?: return DataResponseCollaborator(error = "Congreso no encontrado.")
-
-            val congressId = requireNotNull(congress.id)
-
-            if (participantCongressRepository.existsByParticipantIdAndCongressId(participantId, congressId)) {
-                return DataResponseCollaborator(
-                    error = "El participante con DNI $docNum ya se encuentra matriculado en este congreso."
-                )
-            }
+            )
 
             var participantCongress = ParticipantCongressJpaEntity(
                 code = uuidV7Generator.generate(),
@@ -220,7 +186,10 @@ class CollaboratorService(
                 success = "Participante ${person.names} ${person.paternalSurname} registrado con éxito con DNI: ${person.documentNumber}"
             )
         } catch (e: Exception) {
-            return DataResponseCollaborator(error = "Error al registrar participante: ${e.message}")
+            // Se deshace lo escrito y se registra la causa; el detalle interno no se devuelve al cliente.
+            runCatching { org.springframework.transaction.interceptor.TransactionAspectSupport.currentTransactionStatus().setRollbackOnly() }
+            org.slf4j.LoggerFactory.getLogger(javaClass).error("Error al registrar participante", e)
+            return DataResponseCollaborator(error = "No se pudo registrar al participante. Inténtalo de nuevo o avisa al administrador.")
         }
     }
 
