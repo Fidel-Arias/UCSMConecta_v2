@@ -18,6 +18,10 @@ import { MAX_IDENTIFIER_LENGTH, validateIdentifier } from '../../lib/loginIdenti
 interface Props {
   /** Lo que el usuario ya escribió en el login, para no pedírselo otra vez. */
   initialUsername: string;
+  /** Contraseña que la persona acaba de escribir en el login (era la inicial): se precarga como "actual". */
+  initialCurrentPassword?: string;
+  /** Cambio obligatorio: se muestra el aviso y no se ofrece volver al login. */
+  required?: boolean;
   onBack: () => void;
   /** Se llama al cambiar la contraseña; el login muestra el aviso y pide entrar con la nueva. */
   onChanged: () => void;
@@ -41,9 +45,9 @@ export const validateNewPassword = (
   return null;
 };
 
-export const ChangePasswordForm: React.FC<Props> = ({ initialUsername, onBack, onChanged }) => {
+export const ChangePasswordForm: React.FC<Props> = ({ initialUsername, initialCurrentPassword = '', required = false, onBack, onChanged }) => {
   const [username, setUsername] = useState(initialUsername);
-  const [currentPassword, setCurrentPassword] = useState('');
+  const [currentPassword, setCurrentPassword] = useState(initialCurrentPassword);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPasswords, setShowPasswords] = useState(false);
@@ -137,6 +141,13 @@ export const ChangePasswordForm: React.FC<Props> = ({ initialUsername, onBack, o
           </p>
         </div>
 
+        {required && (
+          <div role="status" className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 flex items-start gap-3 text-xs text-amber-800 dark:text-amber-300">
+            <KeyRound className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
+            <div className="flex-1 font-medium">Por seguridad, debes cambiar tu contraseña inicial (tu DNI) antes de continuar. Es solo la primera vez.</div>
+          </div>
+        )}
+
         {errorMessage && (
           <div role="alert" className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 flex items-start gap-3 text-xs text-rose-700 dark:text-rose-300 animate-in fade-in">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
@@ -191,16 +202,18 @@ export const ChangePasswordForm: React.FC<Props> = ({ initialUsername, onBack, o
           </button>
         </form>
 
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 text-center">
-          <button
-            type="button"
-            onClick={onBack}
-            className="text-[11px] font-bold text-slate-500 hover:text-[#28ad94] inline-flex items-center gap-1 cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Volver al inicio de sesión
-          </button>
-        </div>
+        {!required && (
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 text-center">
+            <button
+              type="button"
+              onClick={onBack}
+              className="text-[11px] font-bold text-slate-500 hover:text-[#28ad94] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Volver al inicio de sesión
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
