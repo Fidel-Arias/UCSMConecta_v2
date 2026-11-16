@@ -46,8 +46,8 @@ class AuthorizationServerConfig(
                 authorizationServer
                     .oidc(Customizer.withDefaults())
                     .clientAuthentication {
-                        it.authenticationConverter(PublicClientRefreshConverter())
-                        it.authenticationProvider(PublicClientRefreshProvider(registeredClientRepository))
+                        it.authenticationConverter(PublicClientTokenConverter())
+                        it.authenticationProvider(PublicClientTokenProvider(registeredClientRepository))
                     }
             }
             .authorizeHttpRequests {
