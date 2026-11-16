@@ -152,6 +152,21 @@ class SecurityConfig(
                 ).authenticated()
 
                 /*
+                 * Funciones del personal: se exige un rol de personal ANTES de leer el cuerpo de la petición.
+                 * (@PreAuthorize en cada método sigue afinando qué rol puede hacer qué.) Sin esta regla, un participante
+                 * con un cuerpo inválido recibía 400 en vez de 403.
+                 */
+                it.requestMatchers(
+                    "/api/colaborador/**"
+                ).hasAnyRole(
+                    "SUPER_ADMIN",
+                    "ADMIN",
+                    "ORGANIZER",
+                    "ATTENDANCE_STAFF",
+                    "REFRESHMENT_STAFF"
+                )
+
+                /*
                  * Todo lo demás requiere autenticación.
                  */
                 it.anyRequest()
