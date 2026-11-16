@@ -15,7 +15,9 @@ services:
     image: nginx:1.25-alpine
     container_name: ucsmconecta_lb
     ports:
-      - "${HTTP_PORT:-8080}:8080"
+      # Solo en el propio servidor (127.0.0.1): publicado como "8080:8080" queda abierto a internet y recibe escáneres,
+      # sin HTTPS y saltándose el Nginx del servidor. El tráfico público entra por el Nginx del servidor (80/443).
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
