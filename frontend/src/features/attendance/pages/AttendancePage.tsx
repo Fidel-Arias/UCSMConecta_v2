@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { QrCode, Coffee, Users, CheckCircle2 } from 'lucide-react';
+import { QrCode, Coffee, Users, ListChecks } from 'lucide-react';
 import { AttendanceScannerTab } from '../components/AttendanceScannerTab';
 import { RefreshmentDeliveryTab } from '../components/RefreshmentDeliveryTab';
 import { LiveOccupancyTab } from '../components/LiveOccupancyTab';
+import { AttendanceManagementTab } from '../components/AttendanceManagementTab';
 
 export const AttendancePage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'ATTENDANCE' | 'REFRESHMENT' | 'LIVE_OCCUPANCY'>('ATTENDANCE');
+  const [activeTab, setActiveTab] = useState<'ATTENDANCE' | 'REFRESHMENT' | 'LIVE_OCCUPANCY' | 'MANAGE'>('ATTENDANCE');
 
   return (
     <div className="space-y-6 pb-12 animate-fade-in">
@@ -58,12 +59,25 @@ export const AttendancePage: React.FC = () => {
           <Users className="w-4 h-4" />
           <span>Aforo y Registro en Vivo</span>
         </button>
+
+        <button
+          onClick={() => setActiveTab('MANAGE')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            activeTab === 'MANAGE'
+              ? 'bg-white dark:bg-slate-700 text-rose-500 shadow-md shadow-slate-200/50 dark:shadow-none'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`}
+        >
+          <ListChecks className="w-4 h-4" />
+          <span>Gestión de Asistencias</span>
+        </button>
       </div>
 
       {/* Tab Contents */}
       {activeTab === 'ATTENDANCE' && <AttendanceScannerTab />}
       {activeTab === 'REFRESHMENT' && <RefreshmentDeliveryTab />}
       {activeTab === 'LIVE_OCCUPANCY' && <LiveOccupancyTab />}
+      {activeTab === 'MANAGE' && <AttendanceManagementTab />}
     </div>
   );
 };
