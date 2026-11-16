@@ -45,6 +45,14 @@ class LoginFailureHandlerTest {
     }
 
     @Test
+    fun `contrasena correcta pero inicial (el DNI) lleva al cambio obligatorio y no cuenta como fallo`() {
+        val (request, response) = fail(org.springframework.security.authentication.CredentialsExpiredException("x"), username = " 12345678 ")
+        assertEquals("/login/change-password?required=true", response.redirectedUrl)
+        assertEquals("12345678", request.session!!.getAttribute(PasswordChangeController.PENDING_USER_ATTRIBUTE))
+        verifyNoInteractions(attempts)
+    }
+
+    @Test
     fun `otros fallos, como cuenta desactivada, van al login con error`() {
         assertEquals("/login?error=true", fail(DisabledException("x")).second.redirectedUrl)
     }

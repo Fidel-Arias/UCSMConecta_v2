@@ -12,6 +12,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.ucsmconecta.core.network.createHttpClient
+import org.ucsmconecta.core.security.OAuthState
 import org.ucsmconecta.core.security.TokenStorage
 import org.ucsmconecta.core.security.getTokenStorage
 import org.ucsmconecta.data.network.ApiService
@@ -65,6 +66,11 @@ class LoginActivity : ComponentActivity() {
             val error = uri.getQueryParameter("error")
 
             if (!code.isNullOrBlank()) {
+                // La respuesta debe traer el state de este intento; si no, se descarta
+                if (!OAuthState.matches(LoginViewModel.savedState, uri.getQueryParameter("state"))) {
+                    Log.e("LoginActivity", "OAuth callback con state inválido: se descarta")
+                    return
+                }
                 val activeVm = LoginViewModel.activeInstance
                 if (activeVm != null) {
                     activeVm.handleAuthorizationCode(code)

@@ -46,6 +46,7 @@ import androidx.compose.ui.window.DialogProperties
 import org.json.JSONObject
 import org.ucsmconecta.core.BuildConfig
 import org.ucsmconecta.core.security.CredentialRules
+import org.ucsmconecta.core.security.OAuthState
 import org.ucsmconecta.core.security.SavedCredentials
 import org.ucsmconecta.ui.components.icons.getIconError
 import org.ucsmconecta.ui.theme.PrimaryColor
@@ -55,6 +56,7 @@ actual fun OAuthWebViewModal(
     url: String,
     onDismiss: () -> Unit,
     onCodeReceived: (String) -> Unit,
+    expectedState: String?,
     savedCredentials: SavedCredentials?,
     onCredentialsCaptured: (SavedCredentials) -> Unit
 ) {
@@ -215,7 +217,8 @@ actual fun OAuthWebViewModal(
                                             val error = uri.getQueryParameter("error")
 
                                             if (!code.isNullOrBlank()) {
-                                                onCodeReceived(code)
+                                                // La respuesta debe traer el state de este intento; si no, se descarta
+                                                if (OAuthState.matches(expectedState, uri.getQueryParameter("state"))) onCodeReceived(code) else onDismiss()
                                             } else if (!error.isNullOrBlank()) {
                                                 onDismiss()
                                             }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.ucsmconecta.mod.core.BuildConfig
+import org.ucsmconecta.mod.core.security.OAuthState
 import org.ucsmconecta.mod.core.security.PkceUtil
 import org.ucsmconecta.mod.data.model.login.OAuthTokenResponse
 import org.ucsmconecta.mod.data.model.uistate.UiState
@@ -28,6 +29,8 @@ class LoginViewModel(
     fun buildAuthorizeUrl(): String {
         val pkcePair = PkceUtil.generatePkcePair()
         savedVerifier = pkcePair.codeVerifier
+        val state = OAuthState.generate()
+        savedState = state
 
         val baseUrl = BuildConfig.BASE_URL.trimEnd('/')
         return "$baseUrl/oauth2/authorize" +
@@ -36,7 +39,8 @@ class LoginViewModel(
                 "&response_type=code" +
                 "&code_challenge=${pkcePair.codeChallenge}" +
                 "&code_challenge_method=S256" +
-                "&prompt=login"
+                "&prompt=login" +
+                "&state=$state"
     }
 
     /**
@@ -67,10 +71,13 @@ class LoginViewModel(
     fun resetState() {
         _uiState.value = UiState.Idle
         savedVerifier = null
+        savedState = null
     }
 
     companion object {
         var activeInstance: LoginViewModel? = null
         var savedVerifier: String? = null
+        /** state enviado en el intento de inicio de sesión en curso; la respuesta debe devolverlo igual. */
+        var savedState: String? = null
     }
 }

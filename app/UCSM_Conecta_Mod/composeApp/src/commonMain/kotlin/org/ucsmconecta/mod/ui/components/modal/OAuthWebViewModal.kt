@@ -15,6 +15,8 @@ expect fun OAuthWebViewModal(
     url: String,
     onDismiss: () -> Unit,
     onCodeReceived: (String) -> Unit,
+    /** state enviado en la URL de autorización: si la respuesta trae otro, se descarta. */
+    expectedState: String? = null,
     savedCredentials: SavedCredentials? = null,
     onCredentialsCaptured: (SavedCredentials) -> Unit = {}
 )

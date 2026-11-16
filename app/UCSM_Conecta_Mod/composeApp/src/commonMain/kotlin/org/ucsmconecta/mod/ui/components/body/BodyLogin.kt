@@ -138,6 +138,7 @@ fun LoginCard(
                 showOAuthModal = false
                 viewModel.handleAuthorizationCode(code)
             },
+            expectedState = LoginViewModel.savedState,
             savedCredentials = savedCredentials,
             onCredentialsCaptured = { pendingCredentials = it }
         )
