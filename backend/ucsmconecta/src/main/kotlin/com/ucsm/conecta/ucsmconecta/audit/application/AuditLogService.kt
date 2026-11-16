@@ -1,5 +1,9 @@
 package com.ucsm.conecta.ucsmconecta.audit.application
 
+import com.ucsm.conecta.ucsmconecta.shared.util.ClientIp
+import com.ucsm.conecta.ucsmconecta.shared.util.ClientIpResolver
+import org.springframework.web.context.request.RequestContextHolder
+import org.springframework.web.context.request.ServletRequestAttributes
 import com.ucsm.conecta.ucsmconecta.audit.api.dto.AuditLogResponse
 import com.ucsm.conecta.ucsmconecta.audit.domain.AuditLogJpaEntity
 import com.ucsm.conecta.ucsmconecta.audit.infraestructure.persistence.AuditLogJpaRepository
@@ -14,6 +18,10 @@ class AuditLogService(
     private val auditLogRepository: AuditLogJpaRepository,
     private val userAccountRepository: UserAccountJpaRepository
 ) {
+
+    /** IP pública y navegador de la petición en curso; null en tareas en segundo plano (sin petición). */
+    private fun currentClient(): ClientIp? =
+        (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)?.request?.let { ClientIpResolver.resolve(it) }
 
     @Transactional
     fun logEvent(
@@ -33,8 +41,8 @@ class AuditLogService(
             entityId = entityId,
             oldValues = oldValues,
             newValues = newValues,
-            ipAddress = ipAddress,
-            userAgent = userAgent
+            ipAddress = ipAddress ?: currentClient()?.address,
+            userAgent = userAgent ?: currentClient()?.userAgent
         )
         auditLogRepository.save(auditEntity)
     }
@@ -58,8 +66,8 @@ class AuditLogService(
             entityId = entityId,
             oldValues = oldValues,
             newValues = newValues,
-            ipAddress = ipAddress,
-            userAgent = userAgent
+            ipAddress = ipAddress ?: currentClient()?.address,
+            userAgent = userAgent ?: currentClient()?.userAgent
         )
     ).id
 
