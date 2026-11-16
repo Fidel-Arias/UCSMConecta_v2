@@ -7,6 +7,10 @@ import com.ucsm.conecta.ucsmconecta.attendance.application.AttendanceService
 import com.ucsm.conecta.ucsmconecta.attendance.domain.AttendanceStatus
 import com.ucsm.conecta.ucsmconecta.shared.api.PageResponse
 import jakarta.validation.Valid
+import jakarta.servlet.http.HttpServletRequest
+import com.ucsm.conecta.ucsmconecta.shared.util.ClientIpResolver
+import com.ucsm.conecta.ucsmconecta.attendance.api.dto.DeletedAttendanceResponse
+import com.ucsm.conecta.ucsmconecta.attendance.api.dto.DeleteAttendanceRequest
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import org.springframework.http.HttpStatus
@@ -75,7 +79,16 @@ class AttendanceController(
         @RequestParam(defaultValue = "20")
         @Min(1)
         @Max(100)
-        size: Int
+        size: Int,
+
+        /** DNI (empieza por) o parte del nombre. */
+        @RequestParam(required = false)
+        q: String?,
+
+        /** Solo las asistencias de ese día (AAAA-MM-DD). */
+        @RequestParam(required = false)
+        @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+        date: java.time.LocalDate?
     ): PageResponse<AttendanceResponse> {
 
         return attendanceService.search(
@@ -89,7 +102,13 @@ class AttendanceController(
                 page,
 
             size =
-                size
+                size,
+
+            q =
+                q,
+
+            date =
+                date
         )
     }
 
@@ -145,6 +164,39 @@ class AttendanceController(
 
             authentication =
                 authentication
+        )
+    }
+
+    /**
+     * Elimina definitivamente una asistencia. Solo SUPER_ADMIN y ADMIN (del congreso): el personal de asistencia y los
+     * organizadores pueden cancelar, pero no borrar. Queda registrado quién, desde qué IP pública y por qué.
+     */
+    @PreAuthorize(
+        "hasAnyRole('SUPER_ADMIN','ADMIN') and @congressAuthorizationService.canManage(#congressCode, authentication)"
+    )
+    @DeleteMapping("/{attendanceCode}")
+    fun delete(
+        @PathVariable
+        congressCode: UUID,
+
+        @PathVariable
+        attendanceCode: UUID,
+
+        @Valid
+        @RequestBody
+        request: DeleteAttendanceRequest,
+
+        authentication: Authentication,
+
+        httpRequest: HttpServletRequest
+    ): DeletedAttendanceResponse {
+
+        return attendanceService.delete(
+            congressCode = congressCode,
+            attendanceCode = attendanceCode,
+            request = request,
+            authentication = authentication,
+            client = ClientIpResolver.resolve(httpRequest)
         )
     }
 }

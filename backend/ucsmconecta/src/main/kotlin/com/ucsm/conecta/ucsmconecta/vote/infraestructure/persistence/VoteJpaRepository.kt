@@ -18,6 +18,13 @@ interface VoteJpaRepository :
         attendanceId: Long
     ): VoteJpaEntity?
 
+    /** De estas asistencias, las que tienen voto (una consulta para toda la página del panel). */
+    @Query("SELECT v.attendance.id FROM VoteJpaEntity v WHERE v.attendance.id IN :ids")
+    fun findAttendanceIdsWithVote(
+        @Param("ids")
+        ids: Collection<Long>
+    ): List<Long>
+
     @Query(
         """
         SELECT v

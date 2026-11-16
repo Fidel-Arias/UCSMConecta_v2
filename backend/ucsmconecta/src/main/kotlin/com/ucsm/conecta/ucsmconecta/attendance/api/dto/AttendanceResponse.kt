@@ -23,7 +23,10 @@ data class AttendanceResponse(
     AttendanceCancellationSource?,
 
     val registration:
-    RegistrationSummary
+    RegistrationSummary,
+
+    /** Solo se calcula en el listado del panel (una consulta por página). */
+    val hasVote: Boolean = false
 
 ) {
 

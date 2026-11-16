@@ -39,6 +39,30 @@ class AuditLogService(
         auditLogRepository.save(auditEntity)
     }
 
+    /** Igual que [logEvent], pero devuelve el id del registro (para mostrarlo al usuario como comprobante). */
+    @Transactional
+    fun logEventReturningId(
+        action: String,
+        entityType: String,
+        entityId: Long? = null,
+        oldValues: String? = null,
+        newValues: String? = null,
+        ipAddress: String? = null,
+        userAgent: String? = null,
+        userId: Long? = null
+    ): Long? = auditLogRepository.save(
+        AuditLogJpaEntity(
+            userId = userId,
+            action = action.take(50),
+            entityType = entityType.take(100),
+            entityId = entityId,
+            oldValues = oldValues,
+            newValues = newValues,
+            ipAddress = ipAddress,
+            userAgent = userAgent
+        )
+    ).id
+
     @Transactional
     fun logEvent(
         action: String,
