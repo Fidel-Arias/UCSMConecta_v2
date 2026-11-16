@@ -51,9 +51,11 @@ class OAuthTokenCustomizer {
                      * El access token necesita información
                      * de autorización para nuestra API.
                      */
+                    // ArrayList y no sorted() a secas: con cero roles Kotlin devuelve su propio EmptyList y el serializador de
+                    // las autorizaciones guardadas en BD no sabe leerlo al renovar el token (500 para todo participante sin rol).
                     context.claims.claim(
                         "roles",
-                        principal.roles.sorted()
+                        ArrayList(principal.roles.sorted())
                     )
 
                     /*

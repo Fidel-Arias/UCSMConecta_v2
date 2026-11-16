@@ -68,4 +68,12 @@ class OAuthTokenCustomizerTest {
         val jwt = accessToken(setOf("ADMIN"))
         assertEquals(listOf("ADMIN"), jwt.getClaimAsStringList("roles"))
     }
+
+    @Test
+    fun `un participante sin roles lleva una lista vacia de la JDK, que se puede guardar y leer de la BD`() {
+        // Con cero roles Kotlin devolvía su propio EmptyList: Jackson no lo lee al renovar el token y daba 500.
+        val roles = accessToken(emptySet()).claims["roles"]
+        kotlin.test.assertTrue(roles is java.util.ArrayList<*>, "roles era ${roles?.javaClass}")
+        kotlin.test.assertTrue((roles as java.util.ArrayList<*>).isEmpty())
+    }
 }
