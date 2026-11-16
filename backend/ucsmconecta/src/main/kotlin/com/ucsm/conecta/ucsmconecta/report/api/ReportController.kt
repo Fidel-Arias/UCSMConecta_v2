@@ -1,6 +1,8 @@
 package com.ucsm.conecta.ucsmconecta.report.api
 
+import com.ucsm.conecta.ucsmconecta.participantcongress.domain.ParticipantCongressStatus
 import com.ucsm.conecta.ucsmconecta.refreshment.domain.RefreshmentStatus
+import com.ucsm.conecta.ucsmconecta.report.api.dto.ParticipantAttendanceReportResponse
 import com.ucsm.conecta.ucsmconecta.report.api.dto.ConferenceDayReportResponse
 import com.ucsm.conecta.ucsmconecta.report.api.dto.PresentationSessionReportResponse
 import com.ucsm.conecta.ucsmconecta.report.api.dto.RefreshmentReportResponse
@@ -103,6 +105,27 @@ class ReportController(
         return ResponseEntity.ok()
             .contentType(excelMediaType)
             .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"reporte_votaciones.xlsx\"")
+            .body(excelBytes)
+    }
+
+    // 5. Asistencias por participante (estado + total de asistencias)
+    @GetMapping("/attendance-by-participant")
+    fun getParticipantAttendanceReport(
+        @PathVariable congressCode: UUID,
+        @RequestParam(required = false) status: ParticipantCongressStatus?
+    ): ParticipantAttendanceReportResponse {
+        return reportService.getParticipantAttendanceReport(congressCode, status)
+    }
+
+    @GetMapping("/attendance-by-participant/export")
+    fun exportParticipantAttendanceReport(
+        @PathVariable congressCode: UUID,
+        @RequestParam(required = false) status: ParticipantCongressStatus?
+    ): ResponseEntity<ByteArray> {
+        val excelBytes = reportService.exportParticipantAttendanceReport(congressCode, status)
+        return ResponseEntity.ok()
+            .contentType(excelMediaType)
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"reporte_asistencia_por_participante.xlsx\"")
             .body(excelBytes)
     }
 }

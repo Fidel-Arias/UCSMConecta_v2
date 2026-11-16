@@ -26,10 +26,12 @@ import {
   PresentationSessionReportResponse,
   RefreshmentReportResponse,
   VotesReportResponse,
+  ParticipantAttendanceReportResponse,
 } from '../types/reportTypes';
 import { VotesReportPanel } from '../components/VotesReportPanel';
+import { ParticipantAttendancePanel } from '../components/ParticipantAttendancePanel';
 
-type ActiveTab = 'day' | 'session' | 'refreshment' | 'votes';
+type ActiveTab = 'day' | 'session' | 'refreshment' | 'votes' | 'participant';
 
 export const ReportsPage: React.FC = () => {
   // Congresos
@@ -44,6 +46,8 @@ export const ReportsPage: React.FC = () => {
   const [sessionReport, setSessionReport] = useState<PresentationSessionReportResponse | null>(null);
   const [refreshmentReport, setRefreshmentReport] = useState<RefreshmentReportResponse | null>(null);
   const [votesReport, setVotesReport] = useState<VotesReportResponse | null>(null);
+  const [participantReport, setParticipantReport] = useState<ParticipantAttendanceReportResponse | null>(null);
+  const [participantStatus, setParticipantStatus] = useState<string>('');
 
   // Filtros secundarios
   const [selectedDayCode, setSelectedDayCode] = useState<string>('');
@@ -105,6 +109,8 @@ export const ReportsPage: React.FC = () => {
         setRefreshmentReport(data);
       } else if (activeTab === 'votes') {
         setVotesReport(await reportsApi.getVotesReport(selectedCongressCode));
+      } else if (activeTab === 'participant') {
+        setParticipantReport(await reportsApi.getParticipantAttendanceReport(selectedCongressCode, participantStatus || undefined));
       }
     } catch (err) {
       console.error('Error al cargar reporte:', err);
@@ -112,7 +118,7 @@ export const ReportsPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [selectedCongressCode, activeTab, selectedDayCode, selectedSessionCode, selectedRefreshmentStatus]);
+  }, [selectedCongressCode, activeTab, selectedDayCode, selectedSessionCode, selectedRefreshmentStatus, participantStatus]);
 
   useEffect(() => {
     fetchReportData();
@@ -124,6 +130,7 @@ export const ReportsPage: React.FC = () => {
     setSelectedDayCode('');
     setSelectedSessionCode('');
     setSelectedRefreshmentStatus('');
+    setParticipantStatus('');
     setSearchTerm('');
   };
 
@@ -140,6 +147,8 @@ export const ReportsPage: React.FC = () => {
         await reportsApi.downloadRefreshmentExcel(selectedCongressCode, selectedRefreshmentStatus || undefined);
       } else if (activeTab === 'votes') {
         await reportsApi.downloadVotesExcel(selectedCongressCode);
+      } else if (activeTab === 'participant') {
+        await reportsApi.downloadParticipantAttendanceExcel(selectedCongressCode, participantStatus || undefined);
       }
       showToast('¡Reporte Excel generado y descargado con éxito!');
     } catch (err) {
@@ -289,7 +298,34 @@ export const ReportsPage: React.FC = () => {
           <Star className="w-4 h-4" />
           <span>4. Votaciones por Ponencia</span>
         </button>
+
+        <button
+          onClick={() => { setActiveTab('participant'); setSearchTerm(''); }}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+            activeTab === 'participant'
+              ? 'bg-[#3EC4AB] text-white shadow-lg shadow-[#3EC4AB]/25'
+              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
+          }`}
+        >
+          <Users className="w-4 h-4" />
+          <span>5. Asistencias por Participante</span>
+        </button>
       </div>
+
+      {/* ===================== TAB 5: ASISTENCIAS POR PARTICIPANTE ===================== */}
+      {activeTab === 'participant' && (
+        <ParticipantAttendancePanel
+          report={participantReport}
+          isLoading={isLoading}
+          isExporting={isExporting}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          status={participantStatus}
+          onStatusChange={setParticipantStatus}
+          onRefresh={fetchReportData}
+          onExport={handleExportExcel}
+        />
+      )}
 
       {/* ===================== TAB 4: VOTACIONES POR PONENCIA ===================== */}
       {activeTab === 'votes' && (

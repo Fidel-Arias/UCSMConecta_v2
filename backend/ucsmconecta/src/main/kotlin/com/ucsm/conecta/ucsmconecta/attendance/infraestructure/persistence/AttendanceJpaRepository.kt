@@ -1,5 +1,6 @@
 package com.ucsm.conecta.ucsmconecta.attendance.infraestructure.persistence
 
+import com.ucsm.conecta.ucsmconecta.participantcongress.domain.ParticipantCongressStatus
 import com.ucsm.conecta.ucsmconecta.attendance.domain.AttendanceStatus
 import jakarta.persistence.LockModeType
 import jakarta.persistence.QueryHint
@@ -323,6 +324,80 @@ interface AttendanceJpaRepository :
         @Param("status")
         status: AttendanceStatus
     ): List<SessionAttendanceCount>
+
+    /** Un registro por participante del congreso con sus totales (reporte por participante). */
+    @Query(
+        """
+        SELECT pc.id AS pcId, person.documentNumber AS documentNumber, person.names AS names,
+               person.paternalSurname AS paternalSurname, person.maternalSurname AS maternalSurname,
+               person.email AS email, pt.description AS participantType, ps.name AS professionalSchool,
+               pc.status AS status,
+               COUNT(DISTINCT r.id) AS registrations,
+               COALESCE(SUM(CASE WHEN a.status = :present THEN 1 ELSE 0 END), 0) AS attended,
+               COALESCE(SUM(CASE WHEN a.status = :cancelled THEN 1 ELSE 0 END), 0) AS cancelled,
+               MIN(CASE WHEN a.status = :present THEN a.attendedAt END) AS firstAt,
+               MAX(CASE WHEN a.status = :present THEN a.attendedAt END) AS lastAt
+        FROM ParticipantCongressJpaEntity pc
+        JOIN pc.participant p
+        JOIN p.person person
+        JOIN p.participantType pt
+        JOIN p.professionalSchool ps
+        LEFT JOIN PresentationRegistrationJpaEntity r ON r.participantCongress = pc
+        LEFT JOIN AttendanceJpaEntity a ON a.presentationRegistration = r
+        WHERE pc.congress.code = :congressCode
+          AND pc.status IN :statuses
+        GROUP BY pc.id, person.documentNumber, person.names, person.paternalSurname, person.maternalSurname,
+                 person.email, pt.description, ps.name, pc.status
+        ORDER BY person.paternalSurname, person.maternalSurname, person.names
+        """
+    )
+    fun summarizeByParticipant(
+        @Param("congressCode") congressCode: UUID,
+        @Param("statuses") statuses: Collection<ParticipantCongressStatus>,
+        @Param("present") present: AttendanceStatus,
+        @Param("cancelled") cancelled: AttendanceStatus
+    ): List<ParticipantAttendanceSummary>
+
+    /** Asistencias válidas por participante y día. */
+    @Query(
+        """
+        SELECT r.participantCongress.id AS pcId, cd.date AS day, COUNT(a) AS total
+        FROM AttendanceJpaEntity a
+        JOIN a.presentationRegistration r
+        JOIN r.timeBlock tb
+        JOIN tb.conferenceDay cd
+        WHERE r.participantCongress.congress.code = :congressCode
+          AND a.status = :status
+        GROUP BY r.participantCongress.id, cd.date
+        """
+    )
+    fun countByParticipantAndDay(
+        @Param("congressCode") congressCode: UUID,
+        @Param("status") status: AttendanceStatus
+    ): List<ParticipantDayCount>
+}
+
+interface ParticipantAttendanceSummary {
+    val pcId: Long
+    val documentNumber: String
+    val names: String
+    val paternalSurname: String
+    val maternalSurname: String?
+    val email: String?
+    val participantType: String
+    val professionalSchool: String
+    val status: ParticipantCongressStatus
+    val registrations: Long
+    val attended: Long
+    val cancelled: Long
+    val firstAt: java.time.Instant?
+    val lastAt: java.time.Instant?
+}
+
+interface ParticipantDayCount {
+    val pcId: Long
+    val day: java.time.LocalDate
+    val total: Long
 }
 
 /** Fila del conteo de asistencias: la sesión y cuántas asistencias válidas tiene. */
