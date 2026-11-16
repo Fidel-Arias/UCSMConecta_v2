@@ -10,6 +10,8 @@ export const API_BASE_URL = getApiBaseUrl();
 
 export interface ApiError {
   status: number;
+  /** PASSWORD_CHANGE_REQUIRED: la contraseña correcta era la inicial (el DNI) y hay que cambiarla antes de entrar. */
+  code?: string;
   message: string;
   data?: any;
 }
@@ -33,6 +35,15 @@ class ApiClient {
 
   private async handleResponse<T>(res: Response): Promise<T> {
     // El backend redirige a /login?locked=true tras 5 intentos fallidos (cuenta bloqueada 1 minuto)
+    // El login correcto con la contraseña inicial (el DNI) no inicia sesión: el servidor redirige a su pantalla de cambio
+    if (res.url && res.url.includes('/login/change-password')) {
+      throw {
+        status: 428,
+        code: 'PASSWORD_CHANGE_REQUIRED',
+        message: 'Por seguridad debes cambiar tu contraseña inicial (tu DNI) antes de continuar. Es solo la primera vez.',
+      } as ApiError;
+    }
+
     if (res.url && res.url.includes('locked=true')) {
       throw {
         status: 429,

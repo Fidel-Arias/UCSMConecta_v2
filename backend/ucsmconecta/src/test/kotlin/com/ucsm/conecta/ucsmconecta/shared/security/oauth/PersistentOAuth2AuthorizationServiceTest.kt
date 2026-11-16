@@ -11,6 +11,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException
 import org.springframework.security.oauth2.core.AuthorizationGrantType
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationService
+import org.springframework.security.oauth2.server.authorization.OAuth2TokenType
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient
 import java.security.Principal
 import java.util.UUID
@@ -33,7 +34,8 @@ class PersistentOAuth2AuthorizationServiceTest {
 
     private val delegate = mock(OAuth2AuthorizationService::class.java)
     private val users = mock(UserDetailsService::class.java)
-    private val service = PersistentOAuth2AuthorizationService(delegate, users)
+    private val encoder = mock(org.springframework.security.crypto.password.PasswordEncoder::class.java)
+    private val service = PersistentOAuth2AuthorizationService(delegate, users, encoder)
 
     private fun authorization(): OAuth2Authorization =
         OAuth2Authorization.withRegisteredClient(client).principalName("a@x.pe")
@@ -69,5 +71,29 @@ class PersistentOAuth2AuthorizationServiceTest {
         `when`(delegate.findByToken("rt", null)).thenReturn(authorization())
         `when`(users.loadUserByUsername("a@x.pe")).thenThrow(UsernameNotFoundException("x"))
         assertNull(service.findByToken("rt", null))
+    }
+
+    @Test
+    fun `al renovar, una cuenta que aun usa el DNI como contrasena debe volver a iniciar sesion`() {
+        `when`(delegate.findByToken("rt", OAuth2TokenType.REFRESH_TOKEN)).thenReturn(authorization())
+        `when`(users.loadUserByUsername("a@x.pe")).thenReturn(user)
+        `when`(encoder.matches("12345678", user.password)).thenReturn(true) // la contraseña guardada es el DNI
+        assertNull(service.findByToken("rt", OAuth2TokenType.REFRESH_TOKEN))
+    }
+
+    @Test
+    fun `al renovar, una cuenta con contrasena propia sigue renovando`() {
+        `when`(delegate.findByToken("rt", OAuth2TokenType.REFRESH_TOKEN)).thenReturn(authorization())
+        `when`(users.loadUserByUsername("a@x.pe")).thenReturn(user)
+        `when`(encoder.matches("12345678", user.password)).thenReturn(false)
+        assertSame(user, service.findByToken("rt", OAuth2TokenType.REFRESH_TOKEN)!!.getAttribute<UsernamePasswordAuthenticationToken>(Principal::class.java.name)!!.principal)
+    }
+
+    @Test
+    fun `el canje del codigo de autorizacion no paga la comprobacion del DNI (solo la renovacion)`() {
+        `when`(delegate.findByToken("code", null)).thenReturn(authorization())
+        `when`(users.loadUserByUsername("a@x.pe")).thenReturn(user)
+        service.findByToken("code", null)
+        org.mockito.Mockito.verifyNoInteractions(encoder)
     }
 }
