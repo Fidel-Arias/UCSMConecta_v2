@@ -123,3 +123,35 @@ export interface VotesReportResponse {
   total: VotesTotal;
   sessions: SessionVotes[];
 }
+
+export type ParticipantStatus = 'REGISTERED' | 'OBSERVED' | 'SUSPENDED' | 'CANCELLED' | 'COMPLETED';
+
+export interface ParticipantAttendance {
+  documentNumber: string;
+  fullName: string;
+  email?: string | null;
+  participantType: string;
+  professionalSchool: string;
+  status: ParticipantStatus;
+  registrations: number;
+  attended: number;
+  cancelledAttendances: number;
+  firstAttendanceAt?: string | null;
+  lastAttendanceAt?: string | null;
+  /** Asistencias por día, en el orden de `days`. */
+  attendedByDay: number[];
+}
+
+export interface ParticipantAttendanceReportResponse {
+  congressCode: string;
+  congressName: string;
+  days: string[];
+  total: {
+    participants: number;
+    withAttendance: number;
+    withoutAttendance: number;
+    totalAttendances: number;
+    participantsByStatus: Partial<Record<ParticipantStatus, number>>;
+  };
+  participants: ParticipantAttendance[];
+}

@@ -4,6 +4,7 @@ import {
   PresentationSessionReportResponse,
   RefreshmentReportResponse,
   VotesReportResponse,
+  ParticipantAttendanceReportResponse,
 } from '../types/reportTypes';
 
 function triggerBlobDownload(data: BlobPart, defaultFilename: string) {
@@ -126,5 +127,26 @@ export const reportsApi = {
     );
 
     triggerBlobDownload(response.data, `reporte_votaciones_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  },
+
+  // 5. Asistencias por participante (estado + total de asistencias)
+  async getParticipantAttendanceReport(
+    congressCode: string,
+    status?: string
+  ): Promise<ParticipantAttendanceReportResponse> {
+    const response = await apiClient.get<ParticipantAttendanceReportResponse>(
+      `/api/v2/congresses/${congressCode}/reports/attendance-by-participant`,
+      { params: status ? { status } : {} }
+    );
+    return response.data;
+  },
+
+  async downloadParticipantAttendanceExcel(congressCode: string, status?: string): Promise<void> {
+    const response = await apiClient.get(
+      `/api/v2/congresses/${congressCode}/reports/attendance-by-participant/export`,
+      { params: status ? { status } : {}, responseType: 'blob' }
+    );
+
+    triggerBlobDownload(response.data, `reporte_asistencia_por_participante_${new Date().toISOString().slice(0, 10)}.xlsx`);
   },
 };
