@@ -27,6 +27,8 @@ export const LoginForm: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [view, setView] = useState<'login' | 'change-password'>('login');
   const [notice, setNotice] = useState<string | null>(null);
+  // La contraseña era la inicial (el DNI): el cambio es obligatorio y se guarda lo escrito para no pedirlo de nuevo
+  const [changeRequired, setChangeRequired] = useState(false);
   const identifierType = detectLoginType(username);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -49,6 +51,11 @@ export const LoginForm: React.FC = () => {
     try {
       await login(username.trim(), password);
     } catch (err: any) {
+      if (err?.code === 'PASSWORD_CHANGE_REQUIRED') {
+        setChangeRequired(true);
+        setView('change-password');
+        return;
+      }
       const msg = err.message || 'Credenciales inválidas. Verifica tu correo o DNI y tu contraseña.';
       setErrorMessage(msg);
     } finally {
@@ -60,8 +67,11 @@ export const LoginForm: React.FC = () => {
     return (
       <ChangePasswordForm
         initialUsername={username}
+        initialCurrentPassword={changeRequired ? password : ''}
+        required={changeRequired}
         onBack={() => setView('login')}
         onChanged={() => {
+          setChangeRequired(false);
           setPassword('');
           setErrorMessage(null);
           setNotice('Contraseña actualizada. Inicia sesión con tu nueva contraseña.');
