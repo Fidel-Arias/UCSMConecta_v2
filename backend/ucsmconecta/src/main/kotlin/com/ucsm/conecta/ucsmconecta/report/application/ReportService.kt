@@ -8,6 +8,7 @@ import com.ucsm.conecta.ucsmconecta.presentationsession.infraestructure.persiste
 import com.ucsm.conecta.ucsmconecta.presentationregistration.infraestructure.persistence.PresentationRegistrationJpaRepository
 import com.ucsm.conecta.ucsmconecta.refreshment.domain.RefreshmentStatus
 import com.ucsm.conecta.ucsmconecta.refreshment.infraestructure.persistence.RefreshmentJpaRepository
+import com.ucsm.conecta.ucsmconecta.participantcongress.domain.ParticipantCongressStatus
 import com.ucsm.conecta.ucsmconecta.report.api.dto.*
 import com.ucsm.conecta.ucsmconecta.shared.exception.ResourceNotFoundException
 import com.ucsm.conecta.ucsmconecta.vote.infraestructure.persistence.VoteJpaRepository
@@ -308,6 +309,59 @@ class ReportService(
     @Transactional(readOnly = true)
     fun exportVotesReport(congressCode: UUID): ByteArray =
         excelExportService.exportVotes(getVotesReport(congressCode))
+
+    // 5. Asistencias por participante (estado + total de asistencias)
+    @Transactional(readOnly = true)
+    fun getParticipantAttendanceReport(congressCode: UUID, status: ParticipantCongressStatus?): ParticipantAttendanceReportResponse {
+        val congress = congressRepository.findByCode(congressCode)
+            ?: throw ResourceNotFoundException("CONGRESS_NOT_FOUND", "Congreso no encontrado")
+
+        val days = conferenceDayRepository.findActiveByCongressCode(congressCode).map { it.date }.distinct().sorted()
+        val byDay: Map<Long, Map<java.time.LocalDate, Long>> = attendanceRepository
+            .countByParticipantAndDay(congressCode, AttendanceStatus.PRESENT)
+            .groupBy { it.pcId }
+            .mapValues { (_, rows) -> rows.associate { it.day to it.total } }
+
+        val rows = attendanceRepository.summarizeByParticipant(
+            congressCode,
+            status?.let { listOf(it) } ?: ParticipantCongressStatus.entries,
+            AttendanceStatus.PRESENT,
+            AttendanceStatus.CANCELLED
+        ).map {
+            ParticipantAttendanceDto(
+                documentNumber = it.documentNumber,
+                fullName = listOfNotNull(it.names, it.paternalSurname, it.maternalSurname).joinToString(" "),
+                email = it.email,
+                participantType = it.participantType,
+                professionalSchool = it.professionalSchool,
+                status = it.status,
+                registrations = it.registrations,
+                attended = it.attended,
+                cancelledAttendances = it.cancelled,
+                firstAttendanceAt = it.firstAt,
+                lastAttendanceAt = it.lastAt,
+                attendedByDay = days.map { d -> byDay[it.pcId]?.get(d) ?: 0L }
+            )
+        }
+
+        return ParticipantAttendanceReportResponse(
+            congressCode = congress.code,
+            congressName = congress.name,
+            days = days,
+            total = ParticipantAttendanceTotalDto(
+                participants = rows.size,
+                withAttendance = rows.count { it.attended > 0 },
+                withoutAttendance = rows.count { it.attended == 0L },
+                totalAttendances = rows.sumOf { it.attended },
+                participantsByStatus = rows.groupingBy { it.status }.eachCount().mapValues { it.value.toLong() }
+            ),
+            participants = rows
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun exportParticipantAttendanceReport(congressCode: UUID, status: ParticipantCongressStatus?): ByteArray =
+        excelExportService.exportParticipantAttendance(getParticipantAttendanceReport(congressCode, status))
 
     private fun distribution(counts: Map<Int, Long>) = VoteDistributionDto(
         score1 = counts[1] ?: 0L, score2 = counts[2] ?: 0L, score3 = counts[3] ?: 0L, score4 = counts[4] ?: 0L, score5 = counts[5] ?: 0L
