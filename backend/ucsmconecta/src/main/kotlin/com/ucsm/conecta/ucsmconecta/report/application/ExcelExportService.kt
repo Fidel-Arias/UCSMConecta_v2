@@ -3,6 +3,7 @@ package com.ucsm.conecta.ucsmconecta.report.application
 import com.ucsm.conecta.ucsmconecta.report.api.dto.ConferenceDayReportResponse
 import com.ucsm.conecta.ucsmconecta.report.api.dto.PresentationSessionReportResponse
 import com.ucsm.conecta.ucsmconecta.report.api.dto.RefreshmentReportResponse
+import com.ucsm.conecta.ucsmconecta.report.api.dto.ParticipantAttendanceReportResponse
 import com.ucsm.conecta.ucsmconecta.report.api.dto.VotesReportResponse
 import org.apache.poi.ss.usermodel.*
 import org.apache.poi.xssf.usermodel.XSSFCellStyle
@@ -366,6 +367,81 @@ class ExcelExportService {
             sheet.autoSizeColumn(i)
             if (sheet.getColumnWidth(i) < 3200) sheet.setColumnWidth(i, 3200)
         }
+
+        val out = ByteArrayOutputStream()
+        workbook.write(out)
+        workbook.close()
+        return out.toByteArray()
+    }
+
+    private fun statusLabel(s: com.ucsm.conecta.ucsmconecta.participantcongress.domain.ParticipantCongressStatus) = when (s) {
+        com.ucsm.conecta.ucsmconecta.participantcongress.domain.ParticipantCongressStatus.REGISTERED -> "INSCRITO"
+        com.ucsm.conecta.ucsmconecta.participantcongress.domain.ParticipantCongressStatus.OBSERVED -> "OBSERVADO"
+        com.ucsm.conecta.ucsmconecta.participantcongress.domain.ParticipantCongressStatus.SUSPENDED -> "SUSPENDIDO"
+        com.ucsm.conecta.ucsmconecta.participantcongress.domain.ParticipantCongressStatus.CANCELLED -> "CANCELADO"
+        com.ucsm.conecta.ucsmconecta.participantcongress.domain.ParticipantCongressStatus.COMPLETED -> "COMPLETADO"
+    }
+
+    fun exportParticipantAttendance(report: ParticipantAttendanceReportResponse): ByteArray {
+        val workbook = XSSFWorkbook()
+        val styles = createWorkbookStyles(workbook)
+        val sheet = workbook.createSheet("Asistencias por Participante")
+        var rowIdx = 0
+
+        sheet.createRow(rowIdx++).createCell(0).apply {
+            setCellValue("UCSM CONECTA - ASISTENCIAS POR PARTICIPANTE")
+            cellStyle = styles.titleStyle
+        }
+        sheet.createRow(rowIdx++).createCell(0).apply {
+            setCellValue("Congreso: ${report.congressName}")
+            cellStyle = styles.subtitleStyle
+        }
+        rowIdx++
+
+        val headers = listOf(
+            "N°", "DNI", "Participante", "Correo", "Tipo", "Escuela", "Estado", "Inscripciones a ponencias", "Total asistencias",
+            "Asistencias anuladas", "Primera asistencia", "Última asistencia"
+        ) + report.days.map { "Asist. ${it.format(dateFormatter)}" }
+        val headerRow = sheet.createRow(rowIdx++)
+        headers.forEachIndexed { i, title ->
+            headerRow.createCell(i).apply { setCellValue(title); cellStyle = styles.headerStyle }
+        }
+
+        report.participants.forEachIndexed { index, p ->
+            val row = sheet.createRow(rowIdx++)
+            val even = index % 2 == 0
+            val text = if (even) styles.dataStyle else styles.dataStyleZebra
+            val center = if (even) styles.dataStyleCenter else styles.dataStyleZebraCenter
+            val right = if (even) styles.dataStyleRight else styles.dataStyleZebraRight
+            row.createCell(0).apply { setCellValue((index + 1).toDouble()); cellStyle = center }
+            row.createCell(1).apply { setCellValue(p.documentNumber); cellStyle = center }
+            row.createCell(2).apply { setCellValue(p.fullName); cellStyle = text }
+            row.createCell(3).apply { setCellValue(p.email ?: "-"); cellStyle = text }
+            row.createCell(4).apply { setCellValue(p.participantType); cellStyle = text }
+            row.createCell(5).apply { setCellValue(p.professionalSchool); cellStyle = text }
+            row.createCell(6).apply { setCellValue(statusLabel(p.status)); cellStyle = center }
+            row.createCell(7).apply { setCellValue(p.registrations.toDouble()); cellStyle = right }
+            row.createCell(8).apply { setCellValue(p.attended.toDouble()); cellStyle = right }
+            row.createCell(9).apply { setCellValue(p.cancelledAttendances.toDouble()); cellStyle = right }
+            row.createCell(10).apply { setCellValue(p.firstAttendanceAt?.let { dateTimeFormatter.format(it) } ?: "-"); cellStyle = center }
+            row.createCell(11).apply { setCellValue(p.lastAttendanceAt?.let { dateTimeFormatter.format(it) } ?: "-"); cellStyle = center }
+            p.attendedByDay.forEachIndexed { i, n -> row.createCell(12 + i).apply { setCellValue(n.toDouble()); cellStyle = right } }
+        }
+
+        val t = report.total
+        val total = sheet.createRow(rowIdx)
+        total.createCell(0).apply { setCellValue("TOTAL"); cellStyle = styles.totalStyle }
+        total.createCell(2).apply { setCellValue("${t.participants} participantes (${t.withAttendance} con asistencia)"); cellStyle = styles.totalStyle }
+        total.createCell(8).apply { setCellValue(t.totalAttendances.toDouble()); cellStyle = styles.totalStyleRight }
+        report.days.indices.forEach { i ->
+            total.createCell(12 + i).apply { setCellValue(report.participants.sumOf { it.attendedByDay[i] }.toDouble()); cellStyle = styles.totalStyleRight }
+        }
+
+        for (i in headers.indices) {
+            sheet.autoSizeColumn(i)
+            if (sheet.getColumnWidth(i) < 3200) sheet.setColumnWidth(i, 3200)
+        }
+        sheet.createFreezePane(3, 4)
 
         val out = ByteArrayOutputStream()
         workbook.write(out)
