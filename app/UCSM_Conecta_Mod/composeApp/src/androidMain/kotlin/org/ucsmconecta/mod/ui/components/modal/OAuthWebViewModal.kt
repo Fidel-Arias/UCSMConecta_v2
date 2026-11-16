@@ -32,6 +32,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import org.json.JSONObject
 import org.ucsmconecta.mod.core.BuildConfig
 import org.ucsmconecta.mod.core.security.CredentialRules
+import org.ucsmconecta.mod.core.security.OAuthState
 import org.ucsmconecta.mod.core.security.SavedCredentials
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,7 @@ actual fun OAuthWebViewModal(
     url: String,
     onDismiss: () -> Unit,
     onCodeReceived: (String) -> Unit,
+    expectedState: String?,
     savedCredentials: SavedCredentials?,
     onCredentialsCaptured: (SavedCredentials) -> Unit
 ) {
@@ -187,7 +189,8 @@ actual fun OAuthWebViewModal(
                                             val uri = Uri.parse(redirectUrl)
                                             val code = uri.getQueryParameter("code")
                                             if (!code.isNullOrBlank()) {
-                                                onCodeReceived(code)
+                                                // La respuesta debe traer el state de este intento; si no, se descarta
+                                                if (OAuthState.matches(expectedState, uri.getQueryParameter("state"))) onCodeReceived(code) else onDismiss()
                                             } else {
                                                 onDismiss()
                                             }

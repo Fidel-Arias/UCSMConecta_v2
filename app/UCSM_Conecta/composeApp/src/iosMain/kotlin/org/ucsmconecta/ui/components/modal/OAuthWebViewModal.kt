@@ -14,6 +14,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import org.ucsmconecta.core.security.OAuthState
 import org.ucsmconecta.core.security.SavedCredentials
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,7 @@ actual fun OAuthWebViewModal(
     url: String,
     onDismiss: () -> Unit,
     onCodeReceived: (String) -> Unit,
+    expectedState: String?,
     savedCredentials: SavedCredentials?,
     onCredentialsCaptured: (SavedCredentials) -> Unit
 ) {
@@ -120,14 +122,19 @@ actual fun OAuthWebViewModal(
                                         val urlComponents = NSURLComponents.componentsWithString(requestUrl, false)
                                         val queryItems = urlComponents?.queryItems
                                         var code: String? = null
+                                        var state: String? = null
                                         queryItems?.forEach { item ->
                                             val queryItem = item as? NSURLQueryItem
                                             if (queryItem?.name == "code") {
                                                 code = queryItem.value
                                             }
+                                            if (queryItem?.name == "state") {
+                                                state = queryItem.value
+                                            }
                                         }
                                         if (!code.isNullOrEmpty()) {
-                                            onCodeReceived(code!!)
+                                            // La respuesta debe traer el state de este intento; si no, se descarta
+                                            if (OAuthState.matches(expectedState, state)) onCodeReceived(code!!) else onDismiss()
                                         } else {
                                             onDismiss()
                                         }
